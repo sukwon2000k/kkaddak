@@ -1,0 +1,228 @@
+import {useState, type ReactNode} from 'react';
+import {ArrowDown, ArrowUp, ChevronDown, Plus} from 'lucide-react';
+import {
+  BINDING_NAMES, CONTROL_BINDINGS, controlPoses,
+  type ExtraBinding, type Settings,
+} from '../../../packages/core/src/controller';
+import {
+  ACTION_OPTIONS, CLICK_NAMES, CUSTOM_OPENERS, DEFAULT_CLICK_ITEMS, DEFAULT_SKILL_OPENER, orderedSkills,
+  type ClickAction, type CustomMenu, type MenuSettings, type SkillOpener,
+} from '../../../packages/core/src/controlMenus';
+import {GesturePicker, BINDING_GESTURE_CARDS, SPARE_GESTURE_CARDS} from './GesturePicker';
+import {FUNCTIONS} from '../../../packages/core/src/catalog';
+import {DirectionalMenu} from './DirectionalMenu';
+import {SKILL_POSE_NAMES, type Skill} from './skillStorage';
+import './controlEditor.css';
+
+type Draft = Omit<CustomMenu, 'gesture'> & {gesture: CustomMenu['gesture'] | ''};
+const openerCards = BINDING_GESTURE_CARDS.filter(card => CUSTOM_OPENERS.some(item => item.id === card.id));
+const skillOpenerCards = [
+  ...SPARE_GESTURE_CARDS.filter(card => card.id === DEFAULT_SKILL_OPENER).map(card => ({...card, id: 'F01' as const})),
+  ...openerCards,
+];
+const actionGroups = [...new Set(ACTION_OPTIONS.map(option => option.group))];
+const actionNames = new Map(ACTION_OPTIONS.map(action => [action.id, action.name]));
+
+/** 선택한 칸의 기능 이름을 메뉴에도 같은 순서로 표시합니다. */
+function namesFor(items: readonly string[]) {
+  return items.map(id => actionNames.get(id) ?? '');
+}
+
+/** 원형 메뉴에서 고른 칸에 배정할 기능을 검색하거나 바로 고릅니다. */
+function ActionPicker({options, value, onChange, filter = false}: {
+  options: readonly {id: string; name: string; group?: string; shortcut?: string}[];
+  value: string;
+  onChange: (id: string) => void;
+  filter?: boolean;
+}) {
+  const [query, setQuery] = useState('');
+  const [grouped, setGrouped] = useState(false);
+  const [group, setGroup] = useState(actionGroups[0]);
+  const text = query.trim().toLowerCase();
+  const shown = options.filter(option => (!grouped || option.group === group) &&
+    `${option.name} ${option.shortcut ?? ''}`.toLowerCase().includes(text));
+  return <div className="control-slot-actions" role="group" aria-label="이 칸에 넣을 기능">
+    {filter && <>
+      <div className="control-picker-filters" role="group" aria-label="기능 보기 방식">
+        <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>전체 보기</button>
+        <button type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>분류별 보기</button>
+      </div>
+      {grouped && <div className="control-picker-filters" role="group" aria-label="기능 분류">
+        {actionGroups.map(name => <button type="button" key={name} aria-pressed={group === name}
+          onClick={() => setGroup(name)}>{name}</button>)}
+      </div>}
+      <input value={query} onChange={event => setQuery(event.target.value)} placeholder="기능 이름 또는 단축키 검색" aria-label="기능 이름 또는 단축키 검색"/>
+    </>}
+    <div className="control-slot-options">
+      {filter && <button type="button" aria-pressed={!value} onClick={() => onChange('')}>비워두기</button>}
+      {shown.map(option => <button type="button" key={option.id} aria-pressed={value === option.id}
+        onClick={() => onChange(option.id)}>{option.name}</button>)}
+      {shown.length === 0 && <span>검색 결과가 없어요.</span>}
+    </div>
+  </div>;
+}
+
+/** 각 목록과 기본 제스처를 편집하고, 앱의 실행 설정과 같은 저장 경로를 사용합니다. */
+export function ControlEditor({settings, extras, skills, save, openSkills}: {
+  settings: Settings;
+  extras: readonly ExtraBinding[];
+  skills: Skill[];
+  save: (value: Settings) => string | null;
+  openSkills: () => void;
+}) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [slot, setSlot] = useState<{owner: 'custom' | 'click'; index: number} | null>(null);
+  const [status, setStatus] = useState<{text: string; error: boolean} | null>(null);
+  const menus = settings.menus;
+  const custom = menus?.custom ?? [];
+  const clickItems = menus?.clickItems ?? DEFAULT_CLICK_ITEMS;
+  const skillOpener = menus?.skillOpener ?? DEFAULT_SKILL_OPENER;
+  const skillList = orderedSkills(skills, {skillOrder: menus?.skillOrder});
+
+  /** 저장 실패 시 편집 중인 값은 남기고 이유를 화면에 표시합니다. */
+  function apply(next: Settings) {
+    const error = save(next);
+    setStatus({text: error ?? '설정에 적용했어요.', error: Boolean(error)});
+    return !error;
+  }
+
+  /** 바뀐 목록만 교체하고 나머지 조작 설정은 보존합니다. */
+  function applyMenus(patch: MenuSettings) {
+    return apply({...settings, menus: {...menus, ...patch}});
+  }
+
+  function moveSkill(index: number, offset: -1 | 1) {
+    const ids = skillList.map(skill => skill.id);
+    const target = index + offset;
+    if (target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    applyMenus({skillOrder: ids});
+  }
+
+  function swapClick(index: number, item: ClickAction) {
+    const next = [...clickItems] as typeof clickItems;
+    const previous = next.indexOf(item);
+    [next[index], next[previous]] = [next[previous], next[index]];
+    applyMenus({clickItems: next});
+  }
+
+  // 내 목록과 동일한 손·조작 상태에서 실행되는 연결만 충돌로 표시합니다.
+  const configured = controlPoses(settings);
+  type Usage = {label: string; content: ReactNode};
+  const occupied: Partial<Record<CustomMenu['gesture'], Usage>> = {};
+  const skillOccupied: Partial<Record<SkillOpener, Usage>> = {};
+  for (const card of openerCards) {
+    const pose = [...CONTROL_BINDINGS, 'scroll' as const].find(key => configured[key] === card.id);
+    const menu = custom.find(item => item.gesture === card.id);
+    const binding = extras.find(item => item.side === settings.side && item.gesture === card.id);
+    const feature = binding && FUNCTIONS.find(item => item.id === binding.functionId);
+    const shared = pose ? {
+      label: pose === 'scroll' ? '방향 스크롤' : BINDING_NAMES[pose],
+      content: <p>기본 조작 제스처로 설정되어 있어요.</p>,
+    } : feature ? {
+      label: `기능 연결 · ${feature.name}`,
+      content: <p>{settings.side === 'Right' ? '오른손' : '왼손'} · <kbd>{feature.shortcut}</kbd> · {feature.target}</p>,
+    } : undefined;
+    const menuUsage = menu && {
+      label: `내 목록 · ${menu.name}`,
+      content: <DirectionalMenu label={`${menu.name} 설정 미리보기`} names={namesFor(menu.items)}/>,
+    };
+    occupied[card.id] = shared ?? (menu?.id !== draft?.id ? menuUsage : undefined);
+    skillOccupied[card.id] = shared ?? menuUsage;
+    if (skillOpener === card.id) {
+      occupied[card.id] = {label: '스킬 목록 열기', content: <p>스킬 목록을 여는 동작으로 사용 중이에요.</p>};
+    }
+  }
+
+  /** 새 목록은 사용자가 진입 제스처와 첫 기능을 직접 고릅니다. */
+  function createMenu() {
+    setStatus(null);
+    setSlot(null);
+    setDraft({id: crypto.randomUUID(), name: '', gesture: '', items: ['', '', '']});
+  }
+
+  return <section className="control-editor panel" aria-label="조작 편집">
+    <div className="control-editor-body">
+      <div className="control-list-stack">
+        <section aria-label="내 목록">
+        <h2>내 목록</h2>
+        <p>목록 여는 제스처를 고르고, 원형 메뉴의 칸을 눌러 기능을 넣으세요.</p>
+        {custom.length > 0 && <ul className="control-items custom-menu-list">{custom.map(menu => <li key={menu.id}>
+          <details className="custom-menu-summary">
+            <summary><span><b>{menu.name}</b><small>{CUSTOM_OPENERS.find(item => item.id === menu.gesture)?.name}</small></span><ChevronDown size={16}/></summary>
+            <DirectionalMenu label={`${menu.name} 설정 미리보기`} names={namesFor(menu.items)}/>
+          </details>
+          <button type="button" className="button secondary" aria-label={`${menu.name} 편집`} onClick={() => {setDraft(menu);setSlot(null);setStatus(null);}}>편집</button>
+        </li>)}</ul>}
+        <button type="button" className="button secondary" onClick={createMenu}><Plus size={15}/> 목록 추가</button>
+        {draft && <form className="custom-menu-form" onSubmit={event => {
+          event.preventDefault();
+          const name = draft.name.trim();
+          const gesture = draft.gesture;
+          if (!name || !gesture || !draft.items.some(Boolean) || occupied[gesture]) {
+            setStatus({text:'목록 이름, 사용 가능한 제스처, 기능을 하나 이상 지정해주세요.', error:true});
+            return;
+          }
+          const next = {...draft, name, gesture};
+          if (applyMenus({custom: custom.some(menu => menu.id === draft.id)
+            ? custom.map(menu => menu.id === next.id ? next : menu)
+            : [...custom, next]})) {setDraft(null);setSlot(null);}
+        }}>
+          <label>목록 이름<input value={draft.name} required maxLength={32} onChange={event => setDraft({...draft, name: event.target.value})}/></label>
+          <GesturePicker key={draft.id} label="목록 열기 제스처" value={draft.gesture} options={openerCards}
+            occupied={occupied} onChange={gesture => setDraft({...draft, gesture})}/>
+          <DirectionalMenu label="내 목록 원형 배치" names={namesFor(draft.items)} highlighted={slot?.owner === 'custom' ? slot.index : undefined}
+            editable={index => setSlot({owner:'custom', index})}/>
+          {slot?.owner === 'custom' && <ActionPicker key={slot.index} filter options={ACTION_OPTIONS} value={draft.items[slot.index]}
+            onChange={id => {
+              const items = [...draft.items] as CustomMenu['items'];
+              items[slot.index] = id;
+              setDraft({...draft, items});
+              setSlot(null);
+            }}/>}
+          <div className="control-actions">
+            <button type="submit" className="button primary">목록 저장</button>
+            <button type="button" className="button secondary" onClick={() => {setDraft(null);setSlot(null);setStatus(null);}}>편집 닫기</button>
+            {custom.some(menu => menu.id === draft.id) && <button type="button" className="button danger"
+              onClick={() => {
+                if (window.confirm(`‘${draft.name}’ 목록을 삭제할까요?`) &&
+                    applyMenus({custom: custom.filter(menu => menu.id !== draft.id)})) {setDraft(null);setSlot(null);}
+              }}>목록 삭제</button>}
+          </div>
+        </form>}
+        {status?.error && <p className="error-box" role="alert">{status.text}</p>}
+        </section>
+        <section aria-label="스킬 목록">
+        <h2>스킬 목록</h2>
+        <GesturePicker label="스킬 목록 여는 제스처" value={skillOpener} options={skillOpenerCards}
+          occupied={skillOccupied} onChange={gesture => applyMenus({skillOpener: gesture})}/>
+        <p>기본값은 합장이에요. 목록을 연 다음 여는 자세를 풀고, 등록한 스킬 제스처를 취하세요.</p>
+        {skillList.length > 0 && <ul className="control-items">{skillList.map((skill, index) => {
+          const isShown = !menus?.hiddenSkills?.includes(skill.id);
+          return <li key={skill.id}>
+            <div><b>{skill.name}</b><small>{SKILL_POSE_NAMES[skill.gesture]}</small></div>
+            <button type="button" className="icon-button" aria-label={`${skill.name} 위로`} disabled={index === 0} onClick={() => moveSkill(index, -1)}><ArrowUp size={16}/></button>
+            <button type="button" className="icon-button" aria-label={`${skill.name} 아래로`} disabled={index === skillList.length - 1} onClick={() => moveSkill(index, 1)}><ArrowDown size={16}/></button>
+            <label className="control-toggle"><input type="checkbox" checked={isShown} aria-label={`${skill.name} 목록에 표시`}
+              onChange={() => {
+                const hidden = menus?.hiddenSkills ?? [];
+                applyMenus({hiddenSkills: isShown ? [...hidden, skill.id] : hidden.filter(id => id !== skill.id)});
+              }}/>표시</label>
+          </li>;
+        })}</ul>}
+        <button type="button" className="button secondary" onClick={openSkills}>{skillList.length ? '스킬 등록·편집 열기' : '첫 스킬 등록하기'}</button>
+        </section>
+        <section id="click-menu-settings" aria-label="클릭 목록" tabIndex={-1}>
+          <h2>클릭 목록</h2>
+          <p>칸을 누르고 클릭을 고르세요. 이미 배치된 클릭을 고르면 두 칸의 위치가 바뀌어요.</p>
+          <DirectionalMenu label="클릭 목록 원형 배치" names={namesFor(clickItems)} highlighted={slot?.owner === 'click' ? slot.index : undefined}
+            editable={index => setSlot({owner:'click', index})}/>
+          {slot?.owner === 'click' && <ActionPicker key={slot.index} options={DEFAULT_CLICK_ITEMS.map(id => ({id,name:CLICK_NAMES[id]}))}
+            value={clickItems[slot.index]} onChange={id => {swapClick(slot.index, id as ClickAction);setSlot(null);}}/>}
+        </section>
+      </div>
+      {status && !status.error &&
+        <p className="control-saved" role="status">{status.text}</p>}
+    </div>
+  </section>;
+}

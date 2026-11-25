@@ -1,0 +1,541 @@
+.desktop-app {
+  --desktop-blue: #0847ed;
+  --desktop-ink: #10224a;
+  --desktop-line: #d7d5dc;
+  --desktop-surface: #faf8f6;
+  --desktop-rail: 155px;
+  color: var(--desktop-ink);
+  background: var(--desktop-surface);
+}
+
+.desktop-session {
+  display: grid;
+  grid-template-columns: var(--desktop-rail) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.desktop-app .topbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  height: 62px;
+  min-height: 62px;
+  padding: 0 150px 0 22px;
+  background: var(--desktop-surface);
+  border-bottom: 1px solid var(--desktop-line);
+  -webkit-app-region: drag;
+}
+
+.desktop-app .topbar :is(button, a) { -webkit-app-region: no-drag; }
+.desktop-app .topbar .brand img { display: block; width: 153px; height: 50px; object-fit: contain; }
+.desktop-app .topbar-status { margin-left: auto; }
+.desktop-app .topbar-status .button { border-color: transparent; background: transparent; color: var(--desktop-ink); }
+.desktop-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.desktop-guest-label { font-size: 13px; color: #415579; }
+
+.desktop-sidebar {
+  grid-column: 1;
+  grid-row: 2;
+  position: sticky;
+  top: 62px;
+  align-self: start;
+  min-height: calc(100vh - 62px);
+  padding: 20px 8px;
+  border-right: 1px solid var(--desktop-line);
+}
+
+.desktop-sidebar nav { display: grid; gap: 7px; }
+.desktop-sidebar nav button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 13px;
+  text-align: left;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--desktop-ink);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.desktop-sidebar nav button:is(:hover, [aria-current="page"]) { color: var(--desktop-blue); background: #dce4ff; }
+.desktop-app main > footer { display: none; }
+.desktop-session main {
+  grid-row: 2;
+  grid-column: 2;
+  min-width: 0;
+  width: 100%;
+  padding: 0 clamp(18px, 2.3vw, 33px) 18px;
+}
+
+.desktop-control {
+  min-height: calc(100vh - 80px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.desktop-control-body {
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 48px);
+  padding: clamp(24px, 8vh, 86px) 0 30px;
+}
+.desktop-control-copy {
+  min-width: 0;
+  padding: 5px 0 16px;
+}
+.desktop-control h1 {
+  margin: 0 0 clamp(20px, 4.4vh, 45px);
+  font-size: clamp(27px, 4.3vw, 56px);
+  line-height: 1.15;
+  letter-spacing: -.055em;
+  font-weight: 760;
+  color: var(--desktop-ink);
+}
+.desktop-control-state {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: clamp(18px, 2.2vw, 29px);
+  font-weight: 750;
+}
+.desktop-control-state > span { width: 20px; height: 20px; flex: none; border-radius: 50%; background: #c9c0bb; }
+.desktop-control-state.active > span { background: var(--desktop-blue); }
+.desktop-control-instruction { margin: 14px 0 clamp(23px, 5.2vh, 49px); color: #3d5274; font-size: 15px; line-height: 1.65; }
+.desktop-hold-progress { display: block; width: 100%; height: 5px; accent-color: var(--desktop-blue); }
+.desktop-hand-row { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(20px, 5vh, 48px); }
+.desktop-hand-row > b { white-space: nowrap; font-size: 16px; }
+.desktop-choices { flex: 1; display: flex; padding: 3px; background: #eaeef7; border-radius: 12px; }
+.desktop-choices button {
+  flex: 1; padding: 10px 7px; cursor: pointer; color: var(--desktop-ink);
+  background: transparent; border-radius: 11px; font-size: 15px; white-space: nowrap;
+}
+.desktop-choices button[aria-pressed="true"] { color: white; background: var(--desktop-blue); }
+.desktop-primary {
+  width: 100%; min-height: 67px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 12px; border-radius: 13px; color: white; background: var(--desktop-blue);
+  font-size: clamp(17px, 2vw, 26px); font-weight: 750; cursor: pointer;
+}
+.desktop-primary.stopping { background: #982d3e; }
+.desktop-primary:disabled { opacity: .65; cursor: wait; }
+.desktop-camera-error { color: #982d3e; margin-top: 12px; }
+.desktop-camera-column { min-width: 0; }
+.desktop-camera-display {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 1.43;
+  border-radius: 16px;
+  background: #d9d6d2;
+}
+.desktop-camera-display :is(video, canvas, .desktop-camera-example) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.desktop-camera-display :is(video, canvas) { object-fit: cover; transform: scaleX(-1); }
+.desktop-camera-display:not(.is-live) :is(video, canvas) { visibility: hidden; }
+.desktop-camera-display canvas[hidden] { display: none; }
+.desktop-camera-example img { width: 100%; height: 100%; object-fit: cover; }
+.desktop-camera-example > span {
+  position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; align-items: center;
+  padding: 6px 10px; border-radius: 7px; background: #fff; color: var(--desktop-ink); font-size: 12px;
+}
+.desktop-camera-tools, .desktop-control-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.desktop-camera-tools { margin-top: 14px; }
+.desktop-camera-link, .desktop-switch, .desktop-emergency {
+  display: inline-flex; align-items: center; gap: 8px; color: var(--desktop-ink); font-size: 14px; font-weight: 600;
+}
+button.desktop-camera-link { background: none; padding: 0; cursor: pointer; }
+.desktop-camera-link > svg.lucide-check { box-sizing: content-box; padding: 3px; border-radius: 50%; background: var(--desktop-blue); color: white; }
+.desktop-switch { cursor: pointer; }
+.desktop-switch input {
+  appearance: none; cursor: pointer; flex: none; width: 43px; height: 24px;
+  margin: 0; padding: 0; border-radius: 20px; border: 0; background: #7b879e;
+}
+.desktop-switch input::before {
+  display: block; content: ""; width: 18px; height: 18px; margin: 3px;
+  border-radius: 50%; background: white;
+}
+.desktop-switch input:checked { background: var(--desktop-blue); }
+.desktop-switch input:checked::before { transform: translateX(19px); }
+.desktop-control-footer { flex-wrap: wrap; border-top: 1px solid var(--desktop-line); padding: 15px 0 5px; }
+.desktop-emergency kbd { padding: 5px 9px; border: 1px solid #b2b6c4; border-radius: 7px; font-family: inherit; }
+
+@media (max-width: 840px) {
+  .desktop-app { --desktop-rail: 112px; }
+  .desktop-control-body { column-gap: 12px; }
+  .desktop-camera-tools { flex-wrap: wrap; }
+}
+@media (max-width: 675px) {
+  .desktop-app { --desktop-rail: 92px; }
+  .desktop-sidebar nav button { gap: 6px; padding: 10px 6px; font-size: 13px; }
+  .desktop-sidebar nav button svg { width: 16px; }
+  .desktop-control-body { grid-template-columns: minmax(0, 1fr); }
+  .desktop-control h1, .desktop-control-instruction, .desktop-hand-row { margin-bottom: 15px; }
+}
+
+/* 앱 설정은 카드 간 테두리를 줄여 페이지가 한 장처럼 이어지게 합니다. */
+.desktop-app .settings-navigation {
+  padding: 0 12px 0 0;
+  border: 0;
+  border-right: 1px solid var(--desktop-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* 앱 탐색은 읽는 순서대로 위에, 계정과 로그인은 언제나 하단에 둡니다. */
+.desktop-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 62px);
+  min-height: 0;
+  overflow-y: auto;
+  background: #f1eeec;
+  padding-bottom: 9px;
+}
+.desktop-sidebar nav button { font-size: 14px; }
+.desktop-account-slot { margin-top: auto; padding-top: 9px; border-top: 1px solid var(--desktop-line); }
+.desktop-account-link {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 8px 6px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--desktop-ink);
+  cursor: pointer;
+}
+.desktop-account-link:is(:hover, [aria-current="page"]) { background: #e4e9f6; }
+.desktop-account-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #dbe4ff;
+  color: #2649a7;
+}
+.desktop-account-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.desktop-account-text { min-width: 0; }
+.desktop-account-text strong, .desktop-account-text small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.desktop-account-text strong { font-size: 13px; }
+.desktop-account-text small { font-size: 11px; color: #4b5870; margin-top: 3px; }
+.desktop-account-link:focus-visible { outline: 2px solid var(--desktop-blue); outline-offset: -2px; }
+
+.desktop-app .section-hero {
+  margin: 0;
+  padding: 28px 0 17px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 1px solid var(--desktop-line);
+  border-radius: 0;
+}
+.desktop-app .section-hero h1 { margin: 0 0 6px; font-size: clamp(24px, 3vw, 35px); }
+.desktop-app .section-hero p { margin: 0; color: #4b5870; font-size: 14px; }
+
+/* 스킬 목록, 편집기, 카메라는 한 작업 공간 안에서 구분선으로 나눕니다. */
+.desktop-app .skill-page {
+  grid-template-columns: minmax(185px, .55fr) minmax(0, 1fr);
+  gap: 24px;
+  margin: 0;
+  align-items: start;
+}
+.desktop-app .skill-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.desktop-app .skill-page .panel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.desktop-app .skill-page .panel-header { padding: 17px 0 11px; }
+.desktop-app .skill-page .panel-header h2 { font-size: 16px; }
+.desktop-app .skill-page .skill-library { padding-right: 17px; border-right: 1px solid var(--desktop-line); }
+.desktop-app :is(.skill-form, .skill-test-controls, .skill-list, .skill-empty) { padding: 8px 0; }
+.desktop-app .skill-camera { border-top: 1px solid var(--desktop-line) !important; }
+.desktop-app .skill-camera-frame { margin: 0; }
+.desktop-app .skill-file { background: transparent; padding: 10px 0; border: 0; border-bottom: 1px solid var(--desktop-line); border-radius: 0; }
+.desktop-app .skill-list li .skill-actions button { min-height: 32px; padding: 5px 7px; }
+
+/* 설정 분류는 가로 탭으로 두어 편집 영역의 폭을 확보합니다. */
+.desktop-app .settings-page { display: block; }
+.desktop-app .settings-navigation {
+  position: static;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--desktop-line);
+}
+.desktop-app .settings-categories { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.desktop-app .settings-categories button {
+  padding: 13px 9px 11px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.desktop-app .settings-categories button small { display: none; }
+.desktop-app .settings-categories button[aria-pressed=true] {
+  border-color: var(--desktop-blue);
+  background: transparent;
+  color: var(--desktop-blue);
+}
+.desktop-app .settings-content { padding-top: 14px; }
+.desktop-app .settings-content :is(.function-settings, .control-editor.panel) {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0;
+}
+.desktop-app .control-editor-body { padding: 16px 0; }
+.desktop-app .control-editor-tabs { padding-inline: 0; background: transparent; }
+
+/* 설명서는 예시를 왼쪽에, 설명을 오른쪽에 배치해 순서대로 읽을 수 있게 합니다. */
+.desktop-app .usage-page { gap: 0; padding-bottom: 16px; }
+.desktop-app :is(.usage-start, .usage-stop) {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--desktop-line);
+  border-radius: 0;
+  padding: 17px 0;
+}
+.desktop-app .usage-section-title { padding: 19px 0 8px; font-size: 19px; }
+.desktop-app .usage-grid { display: block; }
+.desktop-app .usage-card {
+  display: grid;
+  grid-template-columns: 94px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--desktop-line);
+  border-radius: 0;
+  padding: 13px 0;
+}
+.desktop-app .usage-picture { height: 70px; border-radius: 5px; background: #f0eeec; gap: 4px; }
+.desktop-app .usage-picture svg { width: 28px; }
+.desktop-app .usage-page .usage-note { margin-top: 15px; }
+
+@media (max-width: 740px) {
+  .desktop-app .skill-page { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .desktop-app .skill-page .skill-library { padding-right: 0; border-right: 0; border-bottom: 1px solid var(--desktop-line); }
+  .desktop-account-link { grid-template-columns: 24px minmax(0, 1fr); gap: 5px; padding-inline: 2px; }
+  .desktop-account-link > svg { display: none; }
+  .desktop-account-avatar { width: 24px; height: 24px; }
+}
+
+/* 앱 안에서 주요 작업, 보조 작업, 중지를 같은 규칙으로 표시합니다. */
+.desktop-app .button {
+  min-height: 36px;
+  border-radius: 7px;
+  font-weight: 650;
+  box-shadow: none;
+}
+.desktop-app .button.primary { background: #1649d7; border-color: #1649d7; }
+.desktop-app .button.secondary {
+  border-color: transparent;
+  color: #254165;
+  background: #eceff5;
+}
+.desktop-app .button.secondary:hover:not(:disabled) { background: #e2e8f3; }
+.desktop-app .button.danger { background: #9f3043; border-color: #9f3043; color: white; }
+.desktop-app .icon-button { border-radius: 7px; border-color: transparent; background: transparent; }
+.desktop-app .icon-button:hover:not(:disabled) { background: #e2e8f3; }
+.desktop-app :is(button, .button):focus-visible { outline: 2px solid var(--desktop-blue); outline-offset: 2px; }
+.desktop-app button .lucide { stroke-width: 1.8; flex-shrink: 0; }
+.desktop-app .desktop-sidebar nav button { border-left: 2px solid transparent; }
+.desktop-app .desktop-sidebar nav button[aria-current="page"] { border-left-color: var(--desktop-blue); }
+
+.desktop-handbook {
+  display: grid;
+  grid-template-columns: minmax(170px, .31fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 23px;
+  padding-block: 20px;
+}
+.desktop-handbook nav { display: grid; gap: 4px; }
+.desktop-handbook nav button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 8px;
+  text-align: start;
+  border-radius: 6px;
+  color: var(--desktop-ink);
+  background: transparent;
+  cursor: pointer;
+}
+.desktop-handbook nav button:is([aria-current="page"], :hover) { color: #1649d7; background: #e8edfb; }
+.handbook-article { min-width: 0; border-left: 1px solid var(--desktop-line); padding: 3px 0 12px 22px; }
+.handbook-article h2 { margin: 0 0 16px; font-size: 22px; }
+.handbook-article h3 { margin: 16px 0 5px; font-size: 15px; }
+.handbook-article :is(p, li, dd) { color: #415477; line-height: 1.65; word-break: keep-all; }
+.handbook-article p { margin: 3px 0 10px; }
+.handbook-article ol { margin: 0 0 16px; padding-left: 22px; }
+.handbook-article li + li { margin-top: 8px; }
+.handbook-article kbd { padding: 2px 6px; border: 1px solid var(--desktop-line); border-radius: 4px; white-space: nowrap; }
+.handbook-gestures section {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--desktop-line);
+}
+.handbook-gestures h3 { margin: 0 0 4px; }
+.handbook-gestures p { margin: 0; }
+.handbook-gestures img { width: 72px; height: 64px; object-fit: contain; background: #f0eeec; border-radius: 5px; }
+.handbook-directions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; }
+.handbook-directions div { display: flex; gap: 9px; padding: 6px 0; border-bottom: 1px solid var(--desktop-line); }
+.handbook-directions dt { font-weight: 650; }
+.handbook-directions dd { margin: 0; }
+@media (max-width: 740px) {
+  .desktop-handbook { grid-template-columns: 1fr; gap: 12px; }
+  .desktop-handbook nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .handbook-article { border-left: 0; border-top: 1px solid var(--desktop-line); padding: 14px 0 0; }
+}
+
+/* 설치형 공통 화면. 메뉴의 색 대비와 본문 폭을 페이지마다 동일하게 적용합니다. */
+.desktop-app {
+  --desktop-ink: #17263a;
+  --desktop-line: #dce3eb;
+  --desktop-surface: #f7f8fa;
+  --desktop-blue: #2155d5;
+  --desktop-rail: 172px;
+}
+.desktop-app .topbar { background: var(--desktop-surface); }
+.desktop-app .desktop-sidebar {
+  background: #172335;
+  border-right: 0;
+  padding: 18px 10px 10px;
+}
+.desktop-app .desktop-sidebar nav button,
+.desktop-app .desktop-account-link { color: #e7edf8; }
+.desktop-app .desktop-sidebar nav button { gap: 10px; font-size: 14px; min-height: 42px; padding: 9px 10px; }
+.desktop-app .desktop-sidebar nav button:is(:hover, [aria-current="page"]),
+.desktop-app .desktop-account-link:is(:hover, [aria-current="page"]) { background: #293b56; color: #fff; }
+.desktop-app .desktop-sidebar nav button[aria-current="page"] { border-left-color: #83a6ff; }
+.desktop-app .desktop-account-slot { border-color: #37465b; }
+.desktop-app .desktop-account-text small { color: #becce0; }
+.desktop-app .desktop-account-avatar { background: #304566; color: #e4eeff; }
+.desktop-app main { max-width: 1260px; padding-inline: clamp(18px, 3vw, 42px); }
+.desktop-app .section-hero, .desktop-work-heading {
+  padding: 28px 0 18px;
+  border-bottom: 1px solid var(--desktop-line);
+}
+.desktop-app .section-hero h1, .desktop-app .desktop-work-heading h1 {
+  margin: 0 0 6px;
+  color: var(--desktop-ink);
+  font-size: 27px;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+.desktop-work-heading p { margin: 0; color: #4b5870; font-size: 14px; }
+.desktop-app .desktop-control { min-height: auto; grid-template-rows: auto auto auto; }
+.desktop-app .desktop-control-body {
+  align-items: start;
+  grid-template-columns: minmax(215px, .75fr) minmax(0, 1.25fr);
+  gap: clamp(20px, 4vw, 51px);
+  padding: 25px 0 22px;
+}
+.desktop-app .desktop-control-copy { padding: 9px 0 0; }
+.desktop-app .desktop-control-state { font-size: 21px; gap: 9px; }
+.desktop-app .desktop-control-state > span { width: 9px; height: 9px; background: #657087; }
+.desktop-app .desktop-control-state.active > span { background: #20844f; }
+.desktop-app .desktop-control-instruction { margin: 10px 0 24px; }
+.desktop-app .desktop-hand-row { margin-bottom: 16px; }
+.desktop-app .desktop-primary { min-height: 45px; border-radius: 7px; font-size: 15px; }
+.desktop-app .desktop-primary svg { width: 18px; }
+.desktop-app .desktop-camera-display { border-radius: 10px; background: #1a263b; color: #dbe6fb; }
+.desktop-app .desktop-camera-example {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+}
+.desktop-app .desktop-camera-example p { margin: 0; color: #b5c6e2; font-size: 13px; }
+.desktop-app .desktop-camera-example strong { font-size: 15px; }
+.desktop-app .desktop-control-footer { padding-top: 14px; }
+
+.desktop-app .account-page { min-height: 0; padding: 44px 0; }
+.desktop-app .account-card {
+  color: var(--desktop-ink);
+  background: #fff;
+  border: 1px solid var(--desktop-line);
+  border-radius: 10px;
+  box-shadow: none;
+  text-align: left;
+  padding: clamp(20px, 2.4vw, 32px);
+}
+.desktop-app .account-card h1, .desktop-guest-entry h2 { margin: 0; font-size: clamp(24px, 2.8vw, 34px); letter-spacing: -.04em; }
+.desktop-app .account-card form { margin-top: 18px; }
+.desktop-app .account-card input:not([type=file]) { min-height: 42px; background: #fff; font-size: 14px; }
+.desktop-app .account-page.desktop-sign-in {
+  width: min(100%, 860px);
+  margin-inline: auto;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1fr);
+  place-items: center stretch;
+  gap: 26px;
+}
+.desktop-guest-entry {
+  padding: 24px 0;
+  max-width: 340px;
+}
+.desktop-guest-entry p { color: #4b5870; line-height: 1.65; margin: 10px 0 16px; word-break: keep-all; }
+.desktop-guest-entry .button { min-height: 42px; }
+.desktop-guest-entry .button + p { font-size: 12px; }
+.desktop-app .skill-grid { gap: 0; padding-top: 13px; }
+.desktop-app :is(.skill-registration, .skill-camera)[hidden] { display: none; }
+.desktop-app .skill-grid > .skill-camera { border-top: 0 !important; }
+.desktop-work-tabs {
+  display: flex;
+  gap: 12px;
+  border-bottom: 1px solid var(--desktop-line);
+}
+.desktop-work-tabs button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 39px;
+  padding: 6px 7px;
+  border-bottom: 2px solid transparent;
+  color: #495d78;
+  background: transparent;
+  cursor: pointer;
+}
+.desktop-work-tabs button[aria-pressed=true] { border-color: var(--desktop-blue); color: var(--desktop-blue); font-weight: 700; }
+.desktop-app .handbook-article { max-width: 760px; }
+.desktop-app .handbook-article :is(p, li) { font-size: 14px; }
+.desktop-app .function-settings .catalog-table { border-radius: 6px; }
+
+@media (max-width: 850px) {
+  .desktop-app { --desktop-rail: 118px; }
+}
+@media (max-width: 700px) {
+  .desktop-app { --desktop-rail: 94px; }
+  .desktop-app .desktop-sidebar { padding-inline: 6px; }
+  .desktop-app .desktop-sidebar nav button { gap: 5px; padding-inline: 6px; font-size: 13px; }
+  .desktop-app .desktop-control-body, .desktop-app .account-page.desktop-sign-in { grid-template-columns: minmax(0, 1fr); }
+  .desktop-app .account-page { padding-top: 22px; }
+  .desktop-app .desktop-guest-entry { padding-block: 6px; }
+}
+.desktop-app .skill-file label { position: relative; }
+.desktop-app .desktop-file-label {
+  justify-self: start;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #e9eef7;
+  color: #244163;
+  cursor: pointer;
+}
+.desktop-app .desktop-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.desktop-app .skill-file label:focus-within .desktop-file-label { outline: 2px solid var(--desktop-blue); outline-offset: 2px; }

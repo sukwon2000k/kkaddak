@@ -1,0 +1,34 @@
+html:has(.windows-overlay), body:has(.windows-overlay) {
+  min-width: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.windows-overlay { pointer-events: none; position: fixed; inset: 0; }
+.overlay-badge {
+  position: absolute; top: 14px; left: 14px;
+  display: flex; align-items: flex-start; gap: 10px;
+  border: 1px solid #d1dfff; border-radius: 12px;
+  background: #fff; color: #10224a;
+  padding: 9px 13px; box-shadow: 0 4px 20px #09193930;
+}
+.overlay-badge i { width: 8px; height: 8px; border-radius: 50%; background: #0847ed; margin-top: 6px; }
+.overlay-badge.tracking-lost i { background: #bc690a; }
+.overlay-badge strong, .overlay-badge small { display: block; }
+.overlay-badge small { font-size: 12px; }
+.overlay-gauge { position: absolute; transform: translate(-50%, -50%); width: 48px; height: 48px; }
+.overlay-gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.overlay-gauge circle { fill: none; stroke-width: 5; }
+.gauge-track { stroke: #fff; }
+.gauge-progress { stroke: #0847ed; stroke-linecap: round; }
+.overlay-selection-progress { position: absolute; left: 34%; top: 60%; width: 32%; height: 4px; }
+.overlay-options {
+  position: absolute; transform: translate(-50%, -50%);
+  display: grid; gap: 4px; min-width: 160px; padding: 12px;
+  border: 1px solid #c4d7fb; border-radius: 15px;
+  color: #10224a; background: #fff; box-shadow: 0 8px 24px #112a4833;
+}
+.overlay-options span { padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+.overlay-options span.chosen { background: #d9e6ff; }
+
+.overlay-click-result { margin-top: 4px; color: #176337; font-weight: 700; }
+.overlay-click-result[data-result="rejected"] { color: #9c2936; }

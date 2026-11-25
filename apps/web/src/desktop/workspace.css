@@ -1,0 +1,491 @@
+/* Windows 앱 전용 공통 색상과 작업 영역. 웹 연습 화면에는 적용하지 않습니다. */
+.desktop-app {
+  --desktop-rail: 76px;
+  --desktop-blue: #2446eb;
+  --desktop-ink: #11192d;
+  --desktop-muted: #536079;
+  --desktop-line: #dae0eb;
+  --desktop-surface: #f0f2f6;
+  --desktop-panel: #fff;
+  --desktop-soft: #e9eeff;
+  --desktop-input: #f5f7fb;
+  --desktop-shadow: 0 2px 5px #172c5810, 0 5px 20px #172c5809;
+  --ink: var(--desktop-ink);
+  --muted: var(--desktop-muted);
+  --line: var(--desktop-line);
+  --blue: var(--desktop-blue);
+  min-height: 100dvh;
+  grid-template-rows: 42px minmax(0, 1fr);
+  color: var(--desktop-ink);
+  background: var(--desktop-surface);
+}
+.desktop-app.desktop-dark {
+  color-scheme: dark;
+  --desktop-blue: #7598ff;
+  --desktop-ink: #edf1fa;
+  --desktop-muted: #adb8d0;
+  --desktop-line: #2c3649;
+  --desktop-surface: #0c1018;
+  --desktop-panel: #141b27;
+  --desktop-soft: #202e50;
+  --desktop-input: #111723;
+  --desktop-shadow: 0 5px 20px #0004;
+}
+.desktop-app .topbar {
+  min-height: 42px;
+  height: 42px;
+  padding: 0 144px 0 13px;
+  background: var(--desktop-panel);
+  border-bottom: 1px solid var(--desktop-line);
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.desktop-dark .topbar { background: #0c1018; }
+.desktop-app .topbar .brand img { width: 80px; height: 30px; }
+.desktop-dark .topbar .brand img { filter: brightness(1.9) grayscale(.28); }
+.desktop-header-tools { display: flex; margin-left: auto; gap: 12px; align-items: center; white-space: nowrap; }
+.desktop-header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--desktop-line);
+  border-radius: 999px;
+  background: var(--desktop-input);
+  font-size: 11px;
+  color: var(--desktop-muted);
+}
+.desktop-header-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #8995ac; }
+.desktop-header-status[data-live='true']::before { background: var(--desktop-blue); }
+.desktop-app .desktop-header-tools .desktop-emergency { font-size: 11px; color: var(--desktop-muted); gap: 4px; }
+.desktop-app .desktop-header-tools kbd { padding: 2px 5px; border-color: var(--desktop-line); color: var(--desktop-ink); }
+.desktop-app .desktop-theme-button { min-height: 28px; width: 28px; padding: 0; color: var(--desktop-ink); }
+.desktop-app .desktop-sidebar {
+  top: 42px;
+  height: calc(100dvh - 42px);
+  padding: 11px 7px;
+  background: #101f48;
+}
+.desktop-dark .desktop-sidebar { background: #0e131d; border-right: 1px solid var(--desktop-line); }
+.desktop-app .desktop-sidebar nav { gap: 5px; }
+.desktop-app .desktop-sidebar nav button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 3px;
+  font-size: 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #c4d0ec;
+}
+.desktop-app .desktop-sidebar nav button:disabled { opacity: .7; }
+.desktop-app .desktop-sidebar nav button:is([aria-current='page'], :hover:not(:disabled)) {
+  color: white;
+  border-color: #435d9b;
+  background: #203669;
+}
+.desktop-app .desktop-account-slot { border: 0; }
+.desktop-app .desktop-account-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  padding: 6px 2px;
+  gap: 4px;
+  background: #223461;
+  border-radius: 8px;
+}
+.desktop-app .desktop-account-link > svg,
+.desktop-app .desktop-account-text small { display: none; }
+.desktop-app .desktop-account-avatar { width: 31px; height: 31px; background: #294cea; }
+.desktop-app .desktop-account-text { width: 100%; text-align: center; }
+.desktop-app .desktop-account-text strong { font-size: 10px; }
+.desktop-app main { margin: 0; max-width: none; padding: 0 clamp(15px, 2vw, 30px) 22px; }
+.desktop-app .section-hero, .desktop-app .desktop-work-heading {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 16px 0 14px;
+  margin: 0;
+}
+.desktop-app .section-hero h1, .desktop-app .desktop-work-heading h1 {
+  font-size: 25px;
+  font-weight: 760;
+  line-height: 1.25;
+}
+.desktop-app .section-hero p, .desktop-app .desktop-work-heading p { color: var(--desktop-muted); font-size: 13px; }
+.desktop-app .button.primary, .desktop-app .desktop-primary { background: #2446eb; border-color: #2446eb; color: #fff; }
+.desktop-dark .button.primary, .desktop-dark .desktop-primary { background: #3c62e3; border-color: #3c62e3; }
+.desktop-app .desktop-primary.stopping { background: #a12b46; border-color: #a12b46; }
+.desktop-app .button.secondary { background: var(--desktop-panel); color: var(--desktop-ink); border-color: var(--desktop-line); }
+.desktop-app .button.secondary:hover:not(:disabled), .desktop-app .icon-button:hover:not(:disabled) { background: var(--desktop-soft); }
+.desktop-app .text-button, .desktop-app .icon-button { color: var(--desktop-blue); }
+.desktop-app :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea) {
+  background: var(--desktop-panel);
+  color: var(--desktop-ink);
+  border-color: var(--desktop-line);
+}
+.desktop-app :is(.panel-header h2, .section-title h2, .section-title h3) { color: var(--desktop-ink); }
+.desktop-app .soft-tag, .desktop-app .binding-badge { background: var(--desktop-soft); color: var(--desktop-blue); border-color: var(--desktop-line); }
+
+/* 카메라 미리보기와 연결 안내를 한눈에 볼 수 있는 제어 화면입니다. */
+.desktop-app .desktop-control-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 290px);
+  gap: 16px;
+  padding: 0;
+  align-items: start;
+}
+.desktop-app .desktop-camera-column {
+  overflow: hidden;
+  border: 1px solid #252d3e;
+  border-radius: 13px;
+  background: #0e131e;
+}
+.desktop-app .desktop-camera-display {
+  min-height: clamp(320px, calc(100dvh - 190px), 690px);
+  height: auto;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background-color: #090d14;
+}
+.desktop-app :is(.desktop-camera-display, .desktop-login-art) {
+  background-image: linear-gradient(#6f8ab614 1px, transparent 1px), linear-gradient(90deg, #6f8ab614 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.desktop-app .desktop-camera-display:not(.is-live)::before {
+  position: absolute;
+  inset: 12px;
+  content: '';
+  pointer-events: none;
+  border: 1px solid #95a9c05c;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 16px), 16px calc(100% - 16px), 16px calc(100% - 1px), calc(100% - 16px) calc(100% - 1px), calc(100% - 16px) calc(100% - 16px), 100% calc(100% - 16px), 100% 16px, calc(100% - 16px) 16px, calc(100% - 16px) 1px, 16px 1px, 16px 16px, 0 16px);
+}
+.desktop-app .desktop-camera-display :is(video, canvas) { transform: none; object-fit: contain; }
+.desktop-app .desktop-camera-display.is-mirrored :is(video, canvas) { transform: scaleX(-1); }
+.desktop-app .desktop-camera-example { background: transparent; color: #edf2ff; }
+.desktop-app .desktop-camera-example > svg { padding: 13px; width: 54px; height: 54px; border: 1px solid #344059; border-radius: 14px; background: #151d2c; }
+.desktop-app .desktop-camera-example p { color: #b2bfd8; text-align: center; padding-inline: 20px; }
+.desktop-app .desktop-camera-tools {
+  min-height: 43px;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid #273145;
+  color: #d0daec;
+}
+.desktop-app .desktop-camera-tools :is(.desktop-camera-link, .desktop-switch) { color: inherit; font-size: 11px; }
+.desktop-app .desktop-camera-link { background: transparent; }
+.desktop-camera-toggles { display: flex; flex-wrap: wrap; gap: 12px; }
+.desktop-control-side { display: grid; gap: 14px; }
+.desktop-app :is(.desktop-control-copy, .desktop-control-summary) {
+  padding: 14px 16px;
+  border: 1px solid var(--desktop-line);
+  border-radius: 13px;
+  background: var(--desktop-panel);
+  box-shadow: var(--desktop-shadow);
+}
+.desktop-app .desktop-hand-row { align-items: stretch; flex-direction: column; gap: 7px; margin-bottom: 13px; }
+.desktop-app .desktop-hand-row > b { color: var(--desktop-muted); font-size: 12px; }
+.desktop-app .desktop-choices { background: var(--desktop-input); border: 1px solid var(--desktop-line); border-radius: 8px; }
+.desktop-app .desktop-choices button { font-size: 12px; min-height: 29px; padding: 4px; color: var(--desktop-muted); }
+.desktop-app .desktop-choices button[aria-pressed='true'] {
+  background: var(--desktop-panel);
+  color: var(--desktop-ink);
+  box-shadow: 0 0 0 1px var(--desktop-line);
+}
+.desktop-setup-steps { display: grid; gap: 10px; list-style: none; margin: 0 0 13px; padding: 0; }
+.desktop-setup-steps li { display: flex; gap: 9px; align-items: start; }
+.desktop-setup-steps li > span {
+  display: grid;
+  place-content: center;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  border: 1px solid var(--desktop-line);
+  border-radius: 50%;
+  background: var(--desktop-input);
+  color: var(--desktop-muted);
+  font-size: 11px;
+}
+.desktop-setup-steps [aria-current='step'] > span, .desktop-setup-steps [data-complete='true'] > span {
+  color: var(--desktop-blue);
+  border-color: var(--desktop-blue);
+  background: var(--desktop-soft);
+}
+.desktop-setup-steps b, .desktop-setup-steps small, .desktop-live-feedback small { display: block; }
+.desktop-setup-steps b { font-size: 12px; }
+.desktop-setup-steps small { font-size: 11px; margin-top: 2px; color: var(--desktop-muted); word-break: keep-all; }
+.desktop-live-feedback { margin-block: 8px; padding: 8px; color: var(--desktop-blue); background: var(--desktop-soft); border-radius: 6px; font-size: 12px; }
+.desktop-live-feedback progress { width: 100%; height: 7px; accent-color: var(--desktop-blue); }
+.desktop-app .desktop-primary { min-height: 41px; font-size: 13px; }
+.desktop-app .desktop-hide-switch { width: 100%; margin-top: 11px; color: var(--desktop-muted); font-size: 12px; }
+.desktop-hide-switch input { margin-left: auto; }
+.desktop-control-summary header { display: flex; justify-content: space-between; align-items: center; gap: 5px; color: var(--desktop-muted); }
+.desktop-control-summary h2 { margin: 0; font-size: 13px; }
+.desktop-control-summary header button { display: flex; align-items: center; gap: 2px; }
+.desktop-control-summary ul { list-style: none; margin: 8px 0; padding: 0; }
+.desktop-control-summary li { display: grid; grid-template-columns: 27px 1fr auto; align-items: center; gap: 7px; padding: 6px 0; font-size: 12px; }
+.desktop-control-summary img { width: 25px; height: 25px; object-fit: contain; background: #f0f4ff; border-radius: 5px; }
+.desktop-control-summary p { margin: 7px 0 0; color: var(--desktop-muted); font-size: 11px; line-height: 1.55; }
+
+/* 로그인은 손 추적 예시와 실제 계정 작업을 나란히 둡니다. */
+.desktop-app main:has(.desktop-sign-in) { padding: 0; }
+.desktop-app .account-page.desktop-sign-in {
+  width: 100%;
+  min-height: calc(100dvh - 42px);
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(335px, 1fr);
+  align-items: stretch;
+  gap: 0;
+}
+.desktop-login-art {
+  display: flex;
+  justify-content: space-between;
+  flex-direction: column;
+  padding: clamp(20px, 4vw, 56px);
+  background-color: #090d14;
+  color: #ebf0fa;
+}
+.desktop-login-art svg { display: block; width: min(100%, 350px); max-height: 50vh; align-self: center; }
+.desktop-login-art polyline { fill: none; stroke: #8593a9; stroke-width: 1.7px; }
+.desktop-login-art circle { fill: #141e2e; stroke: #c2cce0; stroke-width: 1.4px; }
+.desktop-login-art .fingertip { fill: #7193ff; stroke: #7193ff; }
+.desktop-login-art h2 { margin: 12px 0; font-size: clamp(24px, 3.4vw, 46px); letter-spacing: -.05em; line-height: 1.18; }
+.desktop-login-art p { color: #bbc7dd; margin: 0; font-size: 13px; word-break: keep-all; }
+.desktop-app .account-card { background: var(--desktop-panel); border-color: var(--desktop-line); color: var(--desktop-ink); }
+.desktop-app .desktop-sign-in .account-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  padding: clamp(20px, 3.65vw, 48px);
+}
+.desktop-app .account-card :is(p, label), .desktop-app .account-recovery button { color: var(--desktop-muted); }
+.desktop-app .account-card input:not([type='file']) { background: var(--desktop-panel); color: var(--desktop-ink); border-color: var(--desktop-line); }
+.desktop-guest-actions { display: grid; gap: 11px; text-align: center; color: var(--desktop-muted); }
+.desktop-guest-actions span { display: flex; align-items: center; gap: 12px; font-size: 11px; }
+.desktop-guest-actions span::before, .desktop-guest-actions span::after { content: ''; flex: 1; border-top: 1px solid var(--desktop-line); }
+
+/* 스킬은 목록과 편집·테스트가 같은 작업 공간에 머무릅니다. */
+.desktop-app .skill-page { display: grid; grid-template-columns: minmax(180px, 246px) minmax(0, 1fr); gap: 16px; }
+.desktop-app :is(.skill-page .skill-library, .skill-grid) {
+  padding: 0 14px 14px;
+  min-width: 0;
+  background: var(--desktop-panel);
+  border: 1px solid var(--desktop-line);
+  border-radius: 13px;
+  box-shadow: var(--desktop-shadow);
+}
+.desktop-app .skill-grid .panel { min-width: 0; }
+.desktop-app .skill-page .skill-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px;
+  border: 0;
+  border-radius: 8px;
+}
+.desktop-app .skill-page .skill-list li[data-selected='true'] { background: var(--desktop-soft); }
+.desktop-skill-row {
+  flex: 1 1 105px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 4px 2px;
+  color: var(--desktop-ink);
+  background: transparent;
+}
+.desktop-skill-row img { width: 35px; height: 35px; flex: none; object-fit: contain; background: #f0f4ff; border-radius: 6px; }
+.desktop-skill-row span { display: grid; gap: 3px; min-width: 0; }
+.desktop-skill-row b { overflow-wrap: anywhere; }
+.desktop-skill-row small { font-size: 11px; color: var(--desktop-muted); }
+.desktop-app :is(.skill-note, .skill-empty, .skill-form > label, .skill-file label small) { color: var(--desktop-muted); }
+.desktop-app .skill-page .skill-list .skill-actions { margin: 0; gap: 4px; }
+.desktop-app .skill-library .desktop-new-skill { width: 100%; min-height: 36px; }
+.desktop-app .desktop-work-tabs button { color: var(--desktop-muted); }
+.desktop-app .desktop-work-tabs button[aria-pressed='true'] { color: var(--desktop-blue); }
+.desktop-app .skill-page .skill-file {
+  padding: 12px;
+  background: var(--desktop-input);
+  border: 1px dashed var(--desktop-line);
+  border-radius: 9px;
+}
+.desktop-app .skill-page .skill-file.drag-over { border-color: var(--desktop-blue); background: var(--desktop-soft); }
+.desktop-app .desktop-file-label { background: var(--desktop-panel); border-color: var(--desktop-line); color: var(--desktop-ink); }
+.desktop-app .skill-selected-file { color: var(--desktop-ink); overflow-wrap: anywhere; }
+.desktop-display-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; border: 0; padding: 0; margin: 0; }
+.desktop-display-modes legend { margin-bottom: 8px; color: var(--desktop-muted); font-weight: 700; }
+.desktop-display-modes label { display: grid; position: relative; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--desktop-line); border-radius: 8px; cursor: pointer; font-size: 12px; }
+.desktop-display-modes label[data-selected='true'] { border-color: var(--desktop-blue); background: var(--desktop-soft); }
+.desktop-display-modes input { position: absolute; right: 10px; bottom: 6px; accent-color: var(--desktop-blue); }
+.desktop-display-preview { display: grid; place-items: center; height: 51px; background: var(--desktop-input); border: 1px solid var(--desktop-line); border-radius: 4px; }
+.desktop-display-preview i { width: 45%; height: 72%; border-radius: 3px; background: #4969e8; }
+.desktop-display-preview.display-fullscreen i { width: 98%; height: 94%; }
+
+/* 설정 탭과 선택창은 동일한 제스처 카드와 상태 색을 공유합니다. */
+.desktop-app .settings-navigation { border: 0; border-bottom: 1px solid var(--desktop-line); padding: 0; }
+.desktop-app .settings-categories { gap: 10px; }
+.desktop-app .settings-categories button { background: transparent; color: var(--desktop-muted); }
+.desktop-app .settings-categories button[aria-pressed='true'] { color: var(--desktop-blue); border-color: var(--desktop-blue); }
+.desktop-app .catalog-tabs { background: var(--desktop-input); border-color: var(--desktop-line); }
+.desktop-app .catalog-tabs button { color: var(--desktop-muted); }
+.desktop-app .catalog-tabs button[aria-selected='true'] { background: var(--desktop-panel); color: var(--desktop-blue); }
+.desktop-app :is(.catalog-table, .reaction-group, .spare-practice, .control-editor, .control-editor-body) {
+  background: var(--desktop-panel);
+  border-color: var(--desktop-line);
+  color: var(--desktop-ink);
+}
+.desktop-app .catalog-table :is(th, kbd) { background: var(--desktop-input); color: var(--desktop-muted); border-color: var(--desktop-line); }
+.desktop-app .catalog-table td { color: var(--desktop-ink); border-color: var(--desktop-line); }
+.desktop-app .catalog-table td small, .desktop-app :is(.catalog-tools, .catalog-notice, .section-title p) { color: var(--desktop-muted); }
+.desktop-app .catalog-notice { background: var(--desktop-input); border-color: var(--desktop-line); }
+.desktop-connected-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(173px, 1fr)); gap: 12px; margin: 12px 0 20px; }
+.desktop-connected-grid article { padding: 13px; min-width: 0; border-radius: 10px; background: var(--desktop-panel); border: 1px solid var(--desktop-line); box-shadow: var(--desktop-shadow); }
+.desktop-connected-grid header { display: flex; gap: 8px; align-items: center; }
+.desktop-connected-grid h3 { font-size: 13px; margin: 0; }
+.desktop-connected-grid img { width: 42px; height: 42px; object-fit: contain; border-radius: 7px; background: #eef2ff; }
+.desktop-connected-grid p { margin: 8px 0 0; color: var(--desktop-muted); font-size: 12px; min-height: 20px; }
+.desktop-app :is(.basic-binding-dialog, .binding-dialog, .gesture-picker-dialog) {
+  width: min(740px, calc(100vw - 34px));
+  max-height: min(84vh, 780px);
+  border: 1px solid var(--desktop-line);
+  border-radius: 14px;
+  background: var(--desktop-panel);
+  color: var(--desktop-ink);
+  box-shadow: 0 20px 75px #030b2a55;
+}
+.desktop-app :is(.basic-binding-dialog, .gesture-picker-dialog)::backdrop { background: #091226a0; }
+.desktop-app .basic-binding-dialog form { position: relative; }
+.desktop-app .basic-binding-dialog .control-actions { justify-content: flex-end; border-top: 1px solid var(--desktop-line); padding-top: 11px; }
+.desktop-app :is(.desktop-gesture-grid .gesture-picker-rail, .gesture-picker-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr));
+  gap: 7px;
+  min-width: 0;
+  overflow-x: clip;
+}
+.desktop-app .gesture-picker-card {
+  min-width: 0;
+  background: var(--desktop-panel);
+  color: var(--desktop-ink);
+  border-color: var(--desktop-line);
+  border-radius: 9px;
+  box-shadow: none;
+}
+.desktop-app .gesture-picker-card[aria-pressed='true'] { border-color: var(--desktop-blue); background: var(--desktop-soft); }
+.desktop-app .gesture-picker-card.is-occupied { background: var(--desktop-input); }
+.desktop-app .gesture-picker-image { width: 100%; max-width: 84px; height: 54px; object-fit: contain; background: #eff3ff; }
+.desktop-app .gesture-picker-check { background: #2446eb; color: #fff; }
+.desktop-app .gesture-picker-guide, .desktop-app .gesture-card-status { color: var(--desktop-muted); }
+.desktop-app .gesture-usage, .desktop-app .gesture-picker-actions button { background: var(--desktop-input); color: var(--desktop-ink); border-color: var(--desktop-line); }
+.desktop-app .reaction-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.desktop-app .reaction-group { border: 1px solid var(--desktop-line); box-shadow: var(--desktop-shadow); border-radius: 12px; }
+.desktop-app .reaction-group h3 { color: var(--desktop-ink); }
+.desktop-app :is(.reaction-field small, .reaction-range-labels, .reaction-field p) { color: var(--desktop-muted); }
+.desktop-app .reaction-field { border-color: var(--desktop-line); }
+.desktop-app input[type='range'], .desktop-app input[type='checkbox'] { accent-color: var(--desktop-blue); }
+
+/* 설명서는 목차, 시작 단계, 손동작 예시를 같은 시각 체계로 구분합니다. */
+.desktop-app .desktop-handbook { grid-template-columns: minmax(140px, 176px) minmax(0, 1fr); }
+.desktop-app .desktop-handbook nav button { color: var(--desktop-muted); border-left: 2px solid transparent; background: transparent; }
+.desktop-app .desktop-handbook nav button[aria-current='page'] { border-left-color: var(--desktop-blue); color: var(--desktop-blue); background: var(--desktop-soft); }
+.desktop-app .handbook-article { max-width: 900px; }
+.desktop-app .handbook-article :is(p, li, dd) { color: var(--desktop-muted); }
+.desktop-app .handbook-article .handbook-start-steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.desktop-app .handbook-start-steps li { position: relative; margin: 0; padding: 14px; border: 1px solid var(--desktop-line); background: var(--desktop-panel); border-radius: 10px; color: var(--desktop-ink); box-shadow: var(--desktop-shadow); }
+.desktop-app .handbook-start-steps svg { display: block; color: var(--desktop-blue); margin-bottom: 10px; }
+.desktop-app .handbook-gestures { overflow: hidden; background: var(--desktop-panel); border: 1px solid var(--desktop-line); border-radius: 11px; }
+.desktop-app .handbook-gestures section { padding-inline: 14px; }
+.desktop-app .handbook-gestures section:last-child { border-bottom: 0; }
+.desktop-app .handbook-gestures img { background: #eff3ff; }
+
+@media (max-width: 820px) {
+  .desktop-app { --desktop-rail: 66px; }
+  .desktop-app .desktop-control-body { grid-template-columns: minmax(0, 1fr) 225px; gap: 10px; }
+  .desktop-app .skill-page { grid-template-columns: minmax(155px, .65fr) minmax(0, 1.35fr); gap: 10px; }
+}
+@media (max-width: 690px) {
+  .desktop-app .desktop-header-tools .desktop-emergency { display: none; }
+  .desktop-app .desktop-control-body, .desktop-app .skill-page,
+  .desktop-app .reaction-groups, .desktop-app .account-page.desktop-sign-in { grid-template-columns: minmax(0, 1fr); }
+  .desktop-app .desktop-login-art { min-height: 0; }
+  .desktop-app .desktop-login-art svg { display: none; }
+  .desktop-app .desktop-camera-display { min-height: 310px; }
+  .desktop-app .desktop-handbook { display: block; }
+  .desktop-app .handbook-article { padding-left: 0; border-left: 0; }
+  .desktop-app .handbook-article .handbook-start-steps { grid-template-columns: 1fr; }
+}
+
+.desktop-dark .topbar .brand img { filter: brightness(0) invert(.92); }
+.desktop-app .catalog-tabs { width: fit-content; }
+.desktop-app .gesture-picker, .desktop-app .basic-binding-default { color: var(--desktop-muted); }
+.desktop-app .desktop-display-modes input[type='radio'] {
+  width: 14px;
+  height: 14px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  right: 8px;
+  bottom: 8px;
+}
+.desktop-app .desktop-display-modes b { padding-right: 19px; }
+.desktop-app .basic-binding-dialog { padding: 0; overflow: hidden; }
+.desktop-app .basic-binding-dialog form { display: flex; flex-direction: column; max-height: min(84vh, 780px); }
+.desktop-app .basic-binding-heading { margin: 0; padding: 12px 18px 5px; }
+.desktop-app .basic-binding-content { padding: 0 18px 8px; overflow: auto; min-height: 0; }
+.desktop-app .basic-binding-content > p { margin-top: 6px; }
+.desktop-app .basic-binding-dialog .control-actions { padding: 10px 18px; background: var(--desktop-input); }
+.desktop-app .basic-binding-dialog .control-actions button:first-child { order: 3; }
+.desktop-app .account-card h1 { font-weight: 760; }
+.desktop-app .desktop-guest-actions + .text-button { justify-self: center; align-self: center; }
+
+/* 입력 요소의 높이와 글자 비중을 화면별로 일관되게 유지합니다. */
+.desktop-app { font-family: 'Segoe UI Variable Text', 'Pretendard', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif; }
+.desktop-app :is(button, input, select) { font-family: inherit; }
+.desktop-app .button { border-radius: 8px; min-height: 36px; font-size: 13px; font-weight: 650; }
+.desktop-app :is(kbd, output) { font-variant-numeric: tabular-nums; }
+.desktop-app kbd { font-family: ui-monospace, Consolas, monospace; }
+.desktop-app .section-hero h1 { letter-spacing: -.025em; line-height: 1.2; }
+.desktop-device-select { display: grid; gap: 4px; margin-bottom: 13px; color: var(--desktop-muted); font-size: 12px; }
+.desktop-device-select select { width: 100%; min-height: 33px; padding: 4px 8px; border: 1px solid var(--desktop-line); border-radius: 7px; }
+.desktop-skill-toolbar { grid-column: 1 / -1; display: flex; justify-content: end; }
+.desktop-app .skill-page .desktop-media-file { min-width: 0; }
+.desktop-app .desktop-display-modes { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.desktop-display-preview.display-contain i { width: 78%; height: 84%; }
+.desktop-display-preview.display-corner { place-items: end; padding: 4px; }
+.desktop-display-preview.display-corner i { width: 32%; height: 29%; }
+.desktop-display-preview.display-translucent i { width: 90%; height: 86%; opacity: .48; }
+.skill-form .skill-volume { display: grid; gap: 6px; }
+.skill-volume > span { display: flex; justify-content: space-between; }
+.desktop-app .skill-volume input[type='range'] { width: 100%; min-height: 0; height: 21px; padding: 0; margin: 0; }
+.desktop-app .desktop-skill-footer { justify-content: flex-end; border-top: 1px solid var(--desktop-line); padding-top: 12px; }
+.desktop-app .desktop-skill-footer > button:first-child { margin-right: auto; }
+.desktop-app .basic-binding-heading small { color: var(--desktop-muted); font-size: 11px; }
+.gesture-card-usage { color: #89601d; font-size: 10px; line-height: 1.3; }
+.desktop-dark .gesture-card-usage { color: #f8cd80; }
+.gesture-linked-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+.desktop-app .gesture-linked-row .button { min-height: 26px; font-size: 11px; padding: 3px 7px; flex: none; }
+.desktop-app .reaction-groups { grid-template-columns: minmax(0, 2fr) minmax(210px, 1fr); align-items: start; }
+.desktop-app .reaction-movement { grid-column: 1; grid-row: 1 / span 2; }
+.desktop-app .reaction-presets { grid-column: 2; grid-row: 1; }
+.desktop-app .reaction-hand { grid-column: 2; grid-row: 2; }
+.reaction-presets > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.desktop-app .reaction-presets button[aria-pressed='true'] { border-color: var(--desktop-blue); background: var(--desktop-soft); color: var(--desktop-blue); }
+@media (max-width: 690px) {
+  .desktop-app .reaction-groups { grid-template-columns: 1fr; }
+  .desktop-app :is(.reaction-movement, .reaction-presets, .reaction-hand) { grid-column: auto; grid-row: auto; }
+}
+.desktop-app .desktop-binding-footer { justify-content: flex-end; margin-top: 12px; }
+.desktop-app .desktop-binding-footer > button:first-child:nth-last-child(3) { margin-right: auto; }
+.desktop-app .desktop-media-file:has(.skill-selected-file) { border-style: solid; }
+.desktop-app .skill-selected-file small { color: var(--desktop-muted); display: block; }

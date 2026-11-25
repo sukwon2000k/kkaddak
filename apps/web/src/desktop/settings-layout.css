@@ -1,0 +1,226 @@
+/* 셸은 화면 크기에 맞추고 내용만 스크롤해 왼쪽 탐색 메뉴를 유지합니다. */
+.desktop-app.desktop-session {
+  height: 100dvh;
+  min-height: 0;
+  grid-template-columns: var(--desktop-rail) minmax(0, 1fr);
+  grid-template-rows: 42px minmax(0, 1fr);
+  overflow: hidden;
+}
+.desktop-app .desktop-sidebar { position: static; height: 100%; min-height: 0; }
+.desktop-app .topbar { position: relative; }
+.desktop-app main {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.desktop-app .settings-content { padding-top: 16px; }
+.desktop-app .settings-page,
+.desktop-app .settings-content,
+.desktop-app .function-settings,
+.desktop-app .reaction-settings { min-width: 0; max-width: 100%; }
+
+.desktop-segment,
+.desktop-app .desktop-catalog-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.desktop-segment {
+  flex: none;
+  padding: 3px;
+  border: 1px solid var(--desktop-line);
+  border-radius: 8px;
+  background: var(--desktop-input);
+}
+.desktop-segment button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 29px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--desktop-muted);
+  background: transparent;
+  white-space: nowrap;
+}
+.desktop-segment button[aria-pressed='true'] {
+  border-color: var(--desktop-line);
+  color: var(--desktop-ink);
+  background: var(--desktop-panel);
+  box-shadow: 0 1px 2px #151c2922;
+}
+.desktop-catalog-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(140px, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.desktop-app .desktop-catalog-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--desktop-line);
+  border-radius: 8px;
+  background: var(--desktop-panel);
+  color: var(--desktop-muted);
+}
+.desktop-catalog-search svg { flex: none; }
+.desktop-app .desktop-catalog-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.desktop-catalog-search:focus-within { outline: 2px solid var(--desktop-blue); outline-offset: 1px; }
+.desktop-app .desktop-connect-filter { min-height: 35px; padding-inline: 12px; white-space: nowrap; }
+.desktop-app .desktop-connect-filter[aria-pressed='true'] { background: var(--desktop-soft); color: var(--desktop-blue); }
+.desktop-app .desktop-catalog-filters { flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.desktop-catalog-filters button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 9px;
+  min-height: 26px;
+  border: 1px solid var(--desktop-line);
+  border-radius: 5px;
+  background: var(--desktop-panel);
+  color: var(--desktop-muted);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 650;
+}
+.desktop-catalog-filters button[aria-pressed='true'] { background: #141d31; border-color: #141d31; color: white; }
+.desktop-dark .desktop-catalog-filters button[aria-pressed='true'] { background: var(--desktop-soft); border-color: var(--desktop-blue); }
+.desktop-catalog-filters small { opacity: .85; font-variant-numeric: tabular-nums; }
+.desktop-connect-hint { color: var(--desktop-muted); font-size: 12px; }
+.desktop-app .desktop-catalog-table {
+  max-height: none;
+  overflow: hidden;
+  border: 1px solid var(--desktop-line);
+  border-radius: 12px;
+  box-shadow: var(--desktop-shadow);
+}
+.desktop-app .desktop-catalog-table table { min-width: 0; width: 100%; table-layout: fixed; }
+.desktop-app .desktop-catalog-table th { position: static; background: var(--desktop-panel); }
+.desktop-app .desktop-catalog-table :is(th, td) { padding: 9px 12px; overflow-wrap: anywhere; }
+.desktop-app .desktop-catalog-table th:nth-child(1) { width: 27%; }
+.desktop-app .desktop-catalog-table th:nth-child(2) { width: 22%; }
+.desktop-app .desktop-catalog-table th:nth-child(3) { width: 26%; }
+.desktop-app .desktop-catalog-table th:nth-child(4) { width: 25%; }
+.desktop-app .desktop-catalog-table td small { display: block; }
+.desktop-app .desktop-catalog-table td kbd { white-space: normal; }
+.desktop-binding-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 7px;
+  border: 1px solid var(--desktop-line);
+  border-radius: 8px;
+  text-align: left;
+  background: var(--desktop-input);
+  color: var(--desktop-ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+.desktop-binding-button img { width: 27px; height: 27px; flex: none; object-fit: contain; background: #eff3ff; border-radius: 5px; }
+.desktop-binding-button svg { margin-left: auto; flex: none; color: var(--desktop-muted); }
+.desktop-binding-button:hover { border-color: var(--desktop-blue); background: var(--desktop-soft); }
+
+/* 반응 설정은 설명·트랙·현재값의 세 칸을 갖는 한 줄로 구성합니다. */
+.desktop-app .reaction-settings > .reaction-groups {
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 26%);
+  grid-template-rows: auto 1fr;
+  gap: 12px 15px;
+  align-items: start;
+}
+.desktop-app .reaction-settings .reaction-group { padding: 15px 17px; min-width: 0; }
+.desktop-app .reaction-settings .reaction-group h3 { margin: 0 0 10px; font-size: 13px; }
+.desktop-app .reaction-movement { grid-row: span 2; }
+.desktop-app .reaction-presets p { margin-bottom: 0; color: var(--desktop-muted); font-size: 11px; line-height: 1.55; }
+.desktop-app .reaction-presets button { min-height: 32px; padding: 3px 8px; font-size: 12px; }
+.desktop-app .reaction-hand-picker { margin-bottom: 8px; }
+.desktop-app .reaction-hand-picker button { flex: 1; }
+.desktop-app .reaction-hand .reaction-field { padding: 9px 0 0; }
+.reaction-slider-row {
+  display: grid;
+  grid-template-columns: minmax(110px, .9fr) minmax(100px, 1.5fr) minmax(42px, auto);
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--desktop-line);
+}
+.reaction-slider-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+.reaction-slider-row b { display: block; color: var(--desktop-ink); font-size: 12px; line-height: 1.35; }
+.reaction-slider-row small, .reaction-slider-control div { color: var(--desktop-muted); font-size: 10px; }
+.reaction-slider-row small { display: block; margin-top: 4px; line-height: 1.45; word-break: keep-all; }
+.reaction-slider-row output { text-align: right; color: var(--desktop-ink); font-size: 12px; white-space: nowrap; }
+.reaction-slider-control { display: grid; gap: 4px; }
+.reaction-slider-control div { display: flex; justify-content: space-between; gap: 4px; }
+.desktop-app .reaction-slider-control input {
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+}
+.reaction-slider-control input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--desktop-blue) var(--slider-fill), var(--desktop-line) var(--slider-fill));
+}
+.reaction-slider-control input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 1px solid var(--desktop-blue);
+  border-radius: 50%;
+  background: var(--desktop-panel);
+}
+.desktop-app .reaction-advanced { margin-top: 14px; padding: 10px 13px; border: 1px solid var(--desktop-line); border-radius: 9px; background: var(--desktop-panel); }
+.desktop-app .reaction-advanced summary { cursor: pointer; color: var(--desktop-muted); font-size: 12px; font-weight: 650; }
+.desktop-app .reaction-advanced[open] summary { margin-bottom: 12px; }
+
+@media (max-width: 810px) {
+  .desktop-app .reaction-settings > .reaction-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
+  .desktop-app .reaction-movement { grid-column: 1 / -1; grid-row: 1; }
+  .desktop-app .reaction-presets, .desktop-app .reaction-hand { grid-column: auto; grid-row: 2; }
+  .desktop-app .desktop-catalog-table :is(th, td) { padding-inline: 7px; }
+}
+@media (max-width: 680px) {
+  .desktop-catalog-toolbar { grid-template-columns: 1fr auto; }
+  .desktop-catalog-search { grid-column: 1 / -1; grid-row: 2; }
+  .desktop-segment { justify-self: start; }
+  .reaction-hand-picker { justify-self: stretch; }
+  .reaction-slider-row { grid-template-columns: minmax(90px, 1fr) minmax(60px, 1.1fr) auto; gap: 8px; }
+  .desktop-app .desktop-catalog-table th:nth-child(1) { width: 26%; }
+  .desktop-app .desktop-catalog-table th:nth-child(2) { width: 21%; }
+  .desktop-app .desktop-catalog-table th:nth-child(3) { width: 23%; }
+  .desktop-app .desktop-catalog-table th:nth-child(4) { width: 30%; }
+  .desktop-binding-button { gap: 4px; padding: 4px; font-size: 11px; }
+  .desktop-binding-button img { width: 21px; height: 21px; }
+}
+
+.desktop-app .function-settings .desktop-catalog-table thead th { background: var(--desktop-panel); }
+.desktop-app .desktop-catalog-table td { padding-block: 7px; }
+.desktop-app .desktop-catalog-table td > b,
+.desktop-app .reaction-settings .reaction-group h3,
+.reaction-slider-row b { font-weight: 700; }
+.desktop-app .desktop-catalog-table td small { margin-top: 3px; line-height: 1.2; }
+.desktop-app .reaction-slider-row { min-height: 55px; }

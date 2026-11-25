@@ -1,0 +1,16 @@
+{
+  "name": "kkaddak-desktop",
+  "version": "0.6.6",
+  "description": "까딱 Windows 손동작 제어",
+  "author": "KKADDAK",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node installer/make.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0"
+  }
+}

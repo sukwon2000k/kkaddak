@@ -1,0 +1,280 @@
+{
+  "architecture": "MobileNetV3 Small (ImageNet 전이학습, 5분류)",
+  "selected_fine_tuning_epoch": 1,
+  "source": "ASL-HG, DOI 10.17632/j4y5w2c8w9.1",
+  "size": 128,
+  "labels": [
+    "crossed",
+    "v",
+    "two-together",
+    "pinch-like",
+    "other"
+  ],
+  "threshold": 0.65,
+  "split_participants": {
+    "train": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation": [
+      8
+    ],
+    "test": [
+      9,
+      10
+    ]
+  },
+  "train_n": 2332,
+  "real_train_n": 1640,
+  "synthetic_train_n": 692,
+  "synthetic_loss_weight": 0.4,
+  "synthetic_train_classes": {
+    "crossed": 173,
+    "other": 173,
+    "two-together": 173,
+    "v": 173
+  },
+  "training_views": 9328,
+  "excluded_ambiguous_jpegs": 199,
+  "validation": {
+    "n": 250,
+    "argmax_accuracy": 0.908,
+    "confusion_matrix": [
+      [
+        48,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        50,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        30,
+        0,
+        20
+      ],
+      [
+        0,
+        0,
+        0,
+        49,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        50
+      ]
+    ],
+    "positives": 50,
+    "detected": 20,
+    "negatives": 200,
+    "false_signals": 0,
+    "by_asl_letter": {
+      "A": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "B": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "D": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "F": {
+        "n": 50,
+        "crossed_signals": 0
+      },
+      "G": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "H": {
+        "n": 25,
+        "crossed_signals": 0
+      },
+      "I": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "L": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "O": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "R": {
+        "n": 50,
+        "crossed_signals": 20
+      },
+      "S": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "U": {
+        "n": 25,
+        "crossed_signals": 0
+      },
+      "V": {
+        "n": 50,
+        "crossed_signals": 0
+      },
+      "X": {
+        "n": 5,
+        "crossed_signals": 0
+      },
+      "Y": {
+        "n": 5,
+        "crossed_signals": 0
+      }
+    },
+    "by_participant": {
+      "8": {
+        "positives": 50,
+        "detected": 20,
+        "negatives": 200,
+        "false_signals": 0
+      }
+    }
+  },
+  "test": {
+    "n": 500,
+    "argmax_accuracy": 0.92,
+    "confusion_matrix": [
+      [
+        100,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        100,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        100,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        66,
+        34
+      ],
+      [
+        1,
+        0,
+        5,
+        0,
+        94
+      ]
+    ],
+    "positives": 100,
+    "detected": 91,
+    "negatives": 400,
+    "false_signals": 0,
+    "by_asl_letter": {
+      "A": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "B": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "D": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "F": {
+        "n": 100,
+        "crossed_signals": 0
+      },
+      "G": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "H": {
+        "n": 50,
+        "crossed_signals": 0
+      },
+      "I": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "L": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "O": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "R": {
+        "n": 100,
+        "crossed_signals": 91
+      },
+      "S": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "U": {
+        "n": 50,
+        "crossed_signals": 0
+      },
+      "V": {
+        "n": 100,
+        "crossed_signals": 0
+      },
+      "X": {
+        "n": 10,
+        "crossed_signals": 0
+      },
+      "Y": {
+        "n": 10,
+        "crossed_signals": 0
+      }
+    },
+    "by_participant": {
+      "10": {
+        "positives": 50,
+        "detected": 41,
+        "negatives": 200,
+        "false_signals": 0
+      },
+      "9": {
+        "positives": 50,
+        "detected": 50,
+        "negatives": 200,
+        "false_signals": 0
+      }
+    }
+  }
+}

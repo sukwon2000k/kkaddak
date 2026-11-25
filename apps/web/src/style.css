@@ -41,3 +41,19 @@ img.direction-reference{transform:rotate(90deg);object-fit:contain;padding:12px}
 .radial-menu .menu-stick-label{position:absolute;top:105px;color:#72548f;font-size:9px;white-space:nowrap}
 .radial-menu .menu-stick{position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;background:#ed9f65;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #d9c9ee;transition:transform .06s linear}
 .radial-item{color:#7c5799}.radial-item.chosen{color:#fff;background:#7955d3}
+
+/* 양손 행동의 준비·방향 고정·종료를 조작 화면 안에서 바로 확인합니다. */
+.motion-status{position:absolute;top:12px;left:14px;right:14px;z-index:2;display:flex;flex-direction:column;gap:5px;padding:11px 14px;background:#f8f5ffed;border:1px solid #dcd3ee;border-radius:10px;color:#594475;pointer-events:none}
+.motion-status>span{font-size:8px;letter-spacing:1.5px;color:#8b73aa}.motion-status b{font-size:12px;line-height:1.5}.motion-status small{font-size:10px;line-height:1.65;color:#806b97}.motion-status progress{width:100%;height:5px;accent-color:#7959d9}
+.stage-motion .mock-window{position:absolute;top:155px;left:20%;width:60%;height:190px}.stage-motion .window-content{height:160px}.stage-motion{min-height:530px!important}.stage-motion .motion-legend{bottom:145px}.stage-motion .restore-window{top:45%;bottom:auto}
+@media(max-width:650px){.motion-status b{font-size:11px}.motion-status small{font-size:9px}.stage-motion{min-height:550px!important}}
+
+/* 창 메뉴가 열린 동안 현재 선택과 진행률을 가상 창 위에 표시합니다. */
+.window-gesture-menu{position:absolute;z-index:8;top:50%;left:50%;transform:translate(-50%,-50%);width:265px;max-width:90%;padding:18px;background:#fffefbf5;border:1px solid #d6c8ed;border-radius:17px;box-shadow:0 16px 60px #3d245a35;pointer-events:none;color:#513b69}
+.window-gesture-menu>span{display:block;text-align:center;font-size:12px;font-weight:700;margin-bottom:11px}.window-gesture-menu>div{display:grid;grid-template-columns:28px 1fr;gap:5px 8px;padding:13px 10px;margin:7px 0;border:1px solid #ebe4f4;background:#f8f5fc;border-radius:10px}.window-gesture-menu svg{grid-row:1/3;align-self:center}.window-gesture-menu b{font-size:14px}.window-gesture-menu small{font-size:10px;color:#877095}.window-gesture-menu>div.chosen{background:#eee6ff;border-color:#9270dc;color:#6542a5}.window-gesture-menu progress{width:100%;height:6px;accent-color:#7a54cf}.window-gesture-menu p{font-size:10px;text-align:center;line-height:1.6;margin:9px 0 0}
+
+.spare-practice { margin: 18px 0; }
+.spare-practice .panel-header h3 { margin: 0; }
+.spare-practice-body { padding: 8px 18px 14px; }
+.spare-practice-body .catalog-tools { margin: 0; }
+.spare-practice-body progress { width: min(100%, 300px); }

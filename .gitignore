@@ -4,3 +4,10 @@ dist/
 .env.*
 !.env.example
 *.log
+
+.env
+.venv/
+data/
+__pycache__/
+*.pyc
+apps/desktop/release/

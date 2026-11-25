@@ -1,15 +1,19 @@
+import { SPARE_GESTURES, type BindableGesture } from './spareGestures';
 import type { ExtraBinding, Hand } from './controller';
 /** 단축키 카탈로그는 설명 데이터입니다. 키 입력 코드나 OS 실행 코드를 포함하지 않습니다. */
 export type FunctionDef={id:string;name:string;shortcut:string;target:string;condition:string;group:string;status:'available'|'basic'|'held'};
 const rows:Record<string,string[] >={
  '기본 조작':[
- 'pointer|커서 이동|포인터 이동|웹 가상 커서|선택한 손바닥',
- 'stop|커서 정지|포인터 고정|웹 가상 커서|선택한 손 주먹',
+ 'pointer|커서 이동|포인터 이동|웹 가상 커서|제어 중',
+ 'stop|커서 정지|포인터 고정|웹 가상 커서|제어 중',
+ 'click-menu|클릭 목록 열기|메뉴 열기|웹 클릭 목록|정지 자세 뒤에 사용',
+ 'start-control|제어 시작|제어 켜기|웹 실험실|선택한 손으로 설정한 시간만큼 유지',
+ 'stop-control|제어 해제 · 양손|제어 끄기|웹 실험실|양손으로 설정한 시간만큼 유지',
  'click|일반 클릭|왼쪽 클릭|웹 버튼|클릭 메뉴에서 선택',
  'double|더블클릭|왼쪽 더블클릭|웹 버튼|클릭 메뉴에서 선택',
  'right|우클릭|오른쪽 클릭|웹 메뉴|클릭 메뉴에서 선택',
- 'drag|드래그|누름·이동·놓기|웹 물체|엄지·검지 집기 / 벌리기',
- 'scroll|스크롤|세로 휠|웹 스크롤 영역|검지·중지 붙여 펴기 / 손끝 아래=아래 스크롤, 위=위 스크롤'],
+ 'drag|드래그|누름·이동·놓기|웹 물체|선택한 자세를 유지하면 잡기, 풀면 놓기',
+ 'scroll|스크롤|세로 휠|웹 스크롤 영역|손끝 방향으로 스크롤'],
  'Windows·창':[
  'desktop|바탕화면 표시·복귀|Win + D|Windows|같은 키의 토글. 외부 창 변경 후 복귀 보장 안 됨',
  'switch|창 전환|Alt + Tab|Windows|열린 앱 필요',
@@ -92,7 +96,8 @@ const rows:Record<string,string[] >={
  '보류 후보':['close-all|모든 창·페이지 종료|미정|범위 미정|양손 검지 X 포함 보류 / 기본 배정·실행 금지']
 };
 export const FUNCTIONS:FunctionDef[]=Object.entries(rows).flatMap(([group,list])=>list.map(row=>{const [id,name,shortcut,target,condition]=row.split('|');return{id,name,shortcut,target,condition,group,status:group==='보류 후보'?'held':group==='기본 조작'?'basic':'available'};}));
-export const SPARES=[{id:'victory' as const,name:'검지·중지 V',warning:'방향 스크롤의 붙인 두 손가락과 혼동하는지 비교해야 해요.'},{id:'hook' as const,name:'검지 반쯤 구부리기',warning:'주먹·검지 펴기·집게와 혼동 가능성이 있어요. 주먹에서 검지를 펴는 전환 중에는 기본 메뉴 준비가 우선하며 추가 기능은 실행하지 않아요.'}];
+export const SPARES = SPARE_GESTURES.flatMap(([id, code, name, warning, kind]) =>
+ id==='F01' ? [] : [{id: id as BindableGesture, code, name, warning, kind}]);
 /** 저장 시에도 재검사합니다. 다른 앱 대상이라도 웹에서는 같은 영역이므로 충돌을 허용하지 않습니다. */
 export function bindingConflict(next:ExtraBinding,existing:ExtraBinding[]):string|null {
  const f=FUNCTIONS.find(f=>f.id===next.functionId);

@@ -1,0 +1,160 @@
+.skill-page {
+  display: grid;
+  gap: 22px;
+}
+.skill-grid {
+  display: grid;
+  grid-template-columns: 1.08fr .92fr;
+  align-items: start;
+  gap: 22px;
+}
+.skill-grid > .panel { min-width: 0; }
+.skill-form, .skill-test-controls { display: grid; gap: 16px; padding: 20px; }
+.skill-form label { display: grid; gap: 7px; color: var(--ink); font-weight: 750; }
+.skill-form input:not([type="file"]), .skill-form select {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 11px;
+  background: #fbfcff;
+  color: var(--ink);
+  font: inherit;
+}
+.skill-files { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.skill-file { min-width: 0; border: 1px solid #e4ecfd; border-radius: 12px; background: #f5f8fe; padding: 12px; }
+.skill-file.drag-over { outline: 2px solid #4d7ddb; background: #e9f0fe; }
+.skill-file label span { display: flex; align-items: center; gap: 6px; }
+.skill-file label small { color: #4b618d; font-weight: 500; }
+.skill-file input { width: 100%; font-size: .83rem; color: var(--ink); }
+.skill-file input::file-selector-button {
+  border: 1px solid #d2e0fc;
+  border-radius: 7px;
+  margin-right: 8px;
+  padding: 6px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+}
+.skill-selected-file { display: flex; align-items: center; gap: 4px; margin-top: 7px; font-size: .85rem; }
+.skill-selected-file span { overflow-wrap: anywhere; min-width: 0; }
+.skill-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.skill-note, .skill-message, .skill-conflict { margin: 0; line-height: 1.55; }
+.skill-note, .skill-empty { color: #526383; }
+.skill-message { color: #2f60be; }
+.skill-conflict { color: #a1264d; }
+.skill-camera-frame { margin: 12px 20px 0; }
+.skill-test-controls { justify-items: start; }
+.skill-list { margin: 0; padding: 0 20px; list-style: none; }
+.skill-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 0; }
+.skill-list li + li { border-top: 1px solid var(--line); }
+.skill-list h3, .skill-list p { margin: 3px 0; overflow-wrap: anywhere; }
+.skill-list p { color: #526383; font-size: .89rem; }
+.skill-empty { margin: 0; padding: 18px 20px 22px; }
+.skill-overlay[hidden], .skill-effect-video[hidden] { display: none; }
+.skill-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.skill-effect-video { display: block; opacity: 0; transition: opacity .16s ease-out; }
+.skill-effect-video.visible { opacity: 1; }
+.skill-effect-video.original { width: auto; height: auto; max-width: 100vw; max-height: 100vh; object-fit: contain; }
+.skill-effect-video.fullscreen { width: 100vw; height: 100vh; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .skill-effect-video { transition: none; } }
+@media (max-width: 780px) {
+  .skill-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 470px) {
+  .skill-files { grid-template-columns: 1fr; }
+}
+
+.skill-entry-hint { display: flex; align-items: center; gap: 8px; margin: 12px 2px; color: #375897; }
+.skill-entry-hint svg { flex: none; }
+.skill-wheel {
+  position: absolute;
+  z-index: 22;
+  width: 228px;
+  height: 188px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  isolation: isolate;
+  animation: skill-wheel-in .16s ease-out;
+}
+@keyframes skill-wheel-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .skill-wheel { animation: none; } }
+.skill-wheel-center, .skill-wheel li {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  background: #fbfcff;
+  color: #2e4674;
+  border: 1px solid #cbdcfc;
+  box-shadow: 0 4px 12px #233d6f29;
+}
+.skill-wheel-center {
+  left: 50%;
+  top: 50%;
+  width: 88px;
+  height: 88px;
+  gap: 2px;
+  border-radius: 50%;
+}
+.skill-wheel-center svg { color: #4977d1; }
+.skill-wheel-center b { font-size: .83rem; }
+.skill-wheel-center small { font-size: .66rem; }
+.skill-wheel-center button {
+  display: grid;
+  place-items: center;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.skill-wheel-center button:hover, .skill-wheel-center button:focus-visible { background: #e5edfd; }
+.skill-wheel ul { margin: 0; padding: 0; list-style: none; }
+.skill-wheel li {
+  width: 75px;
+  height: 46px;
+  gap: 2px;
+  border-radius: 13px;
+  padding: 4px 5px;
+}
+.skill-wheel li b, .skill-wheel li span { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.skill-wheel li b { font-size: .76rem; }
+.skill-wheel li span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: .65rem; line-height: 1.15; color: #4b618d; }
+.skill-wheel li.chosen { background: #4675cf; border-color: #4675cf; color: white; }
+.skill-wheel li.chosen span { color: #f7faff; }
+
+.video-clip{min-width:0;margin:0;padding:14px;display:grid;gap:10px;border:1px solid #d2dcf0;border-radius:12px;background:#f7f9fd}
+.video-clip legend{padding:0 5px;font-size:13px;font-weight:700;color:#304670}
+.video-clip video{display:block;width:100%;height:clamp(120px,24vh,215px);object-fit:contain;border-radius:8px;background:#172135}
+.video-clip input[type=range]{width:100%;accent-color:#3b6ccb}
+.video-clip .video-clip-times{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;margin:0;color:#304670;font-size:12px;font-weight:700}
+.video-clip-times span{color:#556687;font-weight:400}
+.skill-effect-video.contain { width: 100vw; height: 100vh; object-fit: contain; }
+.skill-effect-video.corner { position: absolute; right: 24px; bottom: 24px; width: min(32vw, 560px); height: auto; max-height: 38vh; object-fit: contain; }
+.skill-effect-video.translucent { width: 100vw; height: 100vh; object-fit: contain; }
+.skill-effect-video.translucent.visible { opacity: .62; }
+
+.skill-form .skill-scroll-fallback {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.skill-scroll-fallback input { margin-top: 3px; }
+.skill-scroll-fallback small { display: block; margin-top: 4px; font-weight: 400; }
