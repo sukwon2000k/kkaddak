@@ -1,5 +1,5 @@
 import {useState, type ReactNode} from 'react';
-import {ArrowDown, ArrowUp, ChevronDown, Plus} from 'lucide-react';
+import {ArrowDown, ArrowUp, ChevronDown, List, MousePointer2, Plus, Sparkles} from 'lucide-react';
 import {
   BINDING_NAMES, CONTROL_BINDINGS, controlPoses,
   type ExtraBinding, type Settings,
@@ -13,6 +13,8 @@ import {FUNCTIONS} from '../../../packages/core/src/catalog';
 import {DirectionalMenu} from './DirectionalMenu';
 import {SKILL_POSE_NAMES, type Skill} from './skillStorage';
 import './controlEditor.css';
+
+export type ControlEditorPanel = 'custom' | 'skills' | 'click';
 
 type Draft = Omit<CustomMenu, 'gesture'> & {gesture: CustomMenu['gesture'] | ''};
 const openerCards = BINDING_GESTURE_CARDS.filter(card => CUSTOM_OPENERS.some(item => item.id === card.id));
@@ -63,13 +65,16 @@ function ActionPicker({options, value, onChange, filter = false}: {
 }
 
 /** 각 목록과 기본 제스처를 편집하고, 앱의 실행 설정과 같은 저장 경로를 사용합니다. */
-export function ControlEditor({settings, extras, skills, save, openSkills}: {
+export function ControlEditor({settings, extras, skills, save, openSkills, initialPanel = 'custom'}: {
   settings: Settings;
   extras: readonly ExtraBinding[];
   skills: Skill[];
   save: (value: Settings) => string | null;
   openSkills: () => void;
+  initialPanel?: ControlEditorPanel;
 }) {
+  const desktop = Boolean(window.kkaddakDesktop);
+  const [panel, setPanel] = useState<ControlEditorPanel>(initialPanel);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [slot, setSlot] = useState<{owner: 'custom' | 'click'; index: number} | null>(null);
   const [status, setStatus] = useState<{text: string; error: boolean} | null>(null);
@@ -142,11 +147,19 @@ export function ControlEditor({settings, extras, skills, save, openSkills}: {
   }
 
   return <section className="control-editor panel" aria-label="조작 편집">
+    {desktop && <div className="desktop-work-tabs" role="group" aria-label="편집할 조작 목록">
+      <button type="button" aria-pressed={panel === 'custom'} onClick={() => setPanel('custom')}><List size={16} /> 내 목록</button>
+      <button type="button" aria-pressed={panel === 'skills'} onClick={() => setPanel('skills')}><Sparkles size={16} /> 스킬 목록</button>
+      <button type="button" aria-pressed={panel === 'click'} onClick={() => setPanel('click')}><MousePointer2 size={16} /> 클릭 목록</button>
+    </div>}
     <div className="control-editor-body">
       <div className="control-list-stack">
-        <section aria-label="내 목록">
-        <h2>내 목록</h2>
-        <p>목록 여는 제스처를 고르고, 원형 메뉴의 칸을 눌러 기능을 넣으세요.</p>
+        <section hidden={desktop && panel !== 'custom'} aria-label="내 목록">
+        <header className="control-list-heading">
+          <div><h2>내 목록</h2><p>열기 제스처와 원형 메뉴에 넣을 기능을 정하세요.</p></div>
+          <button type="button" className="button secondary" onClick={createMenu}><Plus size={16} /> 목록 추가</button>
+        </header>
+        {!custom.length && !draft && <p className="control-list-empty">아직 만든 목록이 없어요.</p>}
         {custom.length > 0 && <ul className="control-items custom-menu-list">{custom.map(menu => <li key={menu.id}>
           <details className="custom-menu-summary">
             <summary><span><b>{menu.name}</b><small>{CUSTOM_OPENERS.find(item => item.id === menu.gesture)?.name}</small></span><ChevronDown size={16}/></summary>
@@ -154,7 +167,6 @@ export function ControlEditor({settings, extras, skills, save, openSkills}: {
           </details>
           <button type="button" className="button secondary" aria-label={`${menu.name} 편집`} onClick={() => {setDraft(menu);setSlot(null);setStatus(null);}}>편집</button>
         </li>)}</ul>}
-        <button type="button" className="button secondary" onClick={createMenu}><Plus size={15}/> 목록 추가</button>
         {draft && <form className="custom-menu-form" onSubmit={event => {
           event.preventDefault();
           const name = draft.name.trim();
@@ -170,7 +182,8 @@ export function ControlEditor({settings, extras, skills, save, openSkills}: {
         }}>
           <label>목록 이름<input value={draft.name} required maxLength={32} onChange={event => setDraft({...draft, name: event.target.value})}/></label>
           <GesturePicker key={draft.id} label="목록 열기 제스처" value={draft.gesture} options={openerCards}
-            occupied={occupied} onChange={gesture => setDraft({...draft, gesture})}/>
+            occupied={occupied} desktopGrid onChange={gesture => setDraft({...draft, gesture})}/>
+          <div className="control-direction-workspace">
           <DirectionalMenu label="내 목록 원형 배치" names={namesFor(draft.items)} highlighted={slot?.owner === 'custom' ? slot.index : undefined}
             editable={index => setSlot({owner:'custom', index})}/>
           {slot?.owner === 'custom' && <ActionPicker key={slot.index} filter options={ACTION_OPTIONS} value={draft.items[slot.index]}
@@ -180,6 +193,7 @@ export function ControlEditor({settings, extras, skills, save, openSkills}: {
               setDraft({...draft, items});
               setSlot(null);
             }}/>}
+          </div>
           <div className="control-actions">
             <button type="submit" className="button primary">목록 저장</button>
             <button type="button" className="button secondary" onClick={() => {setDraft(null);setSlot(null);setStatus(null);}}>편집 닫기</button>
@@ -190,12 +204,14 @@ export function ControlEditor({settings, extras, skills, save, openSkills}: {
               }}>목록 삭제</button>}
           </div>
         </form>}
-        {status?.error && <p className="error-box" role="alert">{status.text}</p>}
         </section>
-        <section aria-label="스킬 목록">
-        <h2>스킬 목록</h2>
+        <section hidden={desktop && panel !== 'skills'} aria-label="스킬 목록">
+        <header className="control-list-heading">
+          <div><h2>스킬 목록</h2><p>열기 제스처와 스킬을 표시할 순서를 정하세요.</p></div>
+          <button type="button" className="button secondary" onClick={openSkills}>내 스킬 열기</button>
+        </header>
         <GesturePicker label="스킬 목록 여는 제스처" value={skillOpener} options={skillOpenerCards}
-          occupied={skillOccupied} onChange={gesture => applyMenus({skillOpener: gesture})}/>
+          occupied={skillOccupied} desktopGrid onChange={gesture => applyMenus({skillOpener: gesture})}/>
         <p>기본값은 합장이에요. 목록을 연 다음 여는 자세를 풀고, 등록한 스킬 제스처를 취하세요.</p>
         {skillList.length > 0 && <ul className="control-items">{skillList.map((skill, index) => {
           const isShown = !menus?.hiddenSkills?.includes(skill.id);
@@ -210,19 +226,23 @@ export function ControlEditor({settings, extras, skills, save, openSkills}: {
               }}/>표시</label>
           </li>;
         })}</ul>}
-        <button type="button" className="button secondary" onClick={openSkills}>{skillList.length ? '스킬 등록·편집 열기' : '첫 스킬 등록하기'}</button>
+        {!skillList.length && <p className="control-list-empty">등록된 스킬이 없어요.</p>}
         </section>
-        <section id="click-menu-settings" aria-label="클릭 목록" tabIndex={-1}>
-          <h2>클릭 목록</h2>
-          <p>칸을 누르고 클릭을 고르세요. 이미 배치된 클릭을 고르면 두 칸의 위치가 바뀌어요.</p>
+        <section hidden={desktop && panel !== 'click'} id="click-menu-settings" aria-label="클릭 목록" tabIndex={-1}>
+          <header className="control-list-heading"><div>
+            <h2>클릭 목록</h2>
+            <p>방향을 선택해 클릭을 배치하세요. 이미 배치한 클릭을 고르면 두 방향을 맞바꿔요.</p>
+          </div></header>
+          <div className="control-direction-workspace">
           <DirectionalMenu label="클릭 목록 원형 배치" names={namesFor(clickItems)} highlighted={slot?.owner === 'click' ? slot.index : undefined}
             editable={index => setSlot({owner:'click', index})}/>
           {slot?.owner === 'click' && <ActionPicker key={slot.index} options={DEFAULT_CLICK_ITEMS.map(id => ({id,name:CLICK_NAMES[id]}))}
             value={clickItems[slot.index]} onChange={id => {swapClick(slot.index, id as ClickAction);setSlot(null);}}/>}
+          </div>
         </section>
       </div>
-      {status && !status.error &&
-        <p className="control-saved" role="status">{status.text}</p>}
+      {status && <p className={status.error ? 'error-box' : 'control-saved'}
+        role={status.error ? 'alert' : 'status'}>{status.text}</p>}
     </div>
   </section>;
 }

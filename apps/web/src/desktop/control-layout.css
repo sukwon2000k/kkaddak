@@ -1,0 +1,107 @@
+/* 목록 편집은 설정의 다른 화면과 같은 작업 탭 및 패널 구조를 사용합니다. */
+.desktop-app .control-editor .desktop-work-tabs { padding-inline: 15px; }
+.desktop-app .settings-content .control-editor.panel {
+  background: var(--desktop-panel);
+  border: 1px solid var(--desktop-line);
+  border-radius: 12px;
+  box-shadow: var(--desktop-shadow);
+}
+.desktop-app .control-editor .control-editor-body { padding: 18px; }
+.desktop-app .control-editor .control-list-stack { gap: 0; }
+.desktop-app .control-list-stack > section + section { border: 0; padding-top: 0; }
+.control-list-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 15px;
+}
+.desktop-app .control-list-heading h2 { margin: 0; color: var(--desktop-ink); font-size: 18px; }
+.desktop-app .control-list-heading p,
+.desktop-app .control-list-empty { margin: 5px 0 0; color: var(--desktop-muted); font-size: 13px; line-height: 1.5; }
+.desktop-app .control-list-heading .button { flex: none; }
+.desktop-app .control-list-empty {
+  padding: 17px 12px;
+  border: 1px dashed var(--desktop-line);
+  border-radius: 8px;
+  background: var(--desktop-input);
+}
+.desktop-app .control-editor .control-items li {
+  padding: 8px 10px;
+  border-color: var(--desktop-line);
+  background: var(--desktop-input);
+  color: var(--desktop-ink);
+}
+.desktop-app .control-editor .control-items :is(b, summary) { color: var(--desktop-ink); }
+.desktop-app .control-editor :is(.control-items small, .control-toggle, .custom-menu-form > label) { color: var(--desktop-muted); }
+.desktop-app .control-editor .control-toggle input { accent-color: var(--desktop-blue); }
+.desktop-app .control-editor .custom-menu-form {
+  margin-top: 14px;
+  padding: 14px;
+  background: var(--desktop-input);
+  border-color: var(--desktop-line);
+}
+.desktop-app .control-editor .control-direction-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 245px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin-block: 12px;
+}
+.desktop-app .control-direction-workspace .radial-preview {
+  margin: 0;
+  background: var(--desktop-panel);
+  border-color: var(--desktop-line);
+  box-shadow: none;
+}
+.desktop-app .control-editor .radial-preview .radial-item {
+  border-radius: 6px;
+  background: var(--desktop-input);
+  color: var(--desktop-ink);
+}
+.desktop-app .control-editor .radial-preview .radial-item.chosen {
+  border-color: var(--desktop-blue);
+  background: var(--desktop-soft);
+  color: var(--desktop-blue);
+}
+.desktop-app .control-editor .control-slot-actions {
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--desktop-line);
+  border-radius: var(--action-radius);
+  background: var(--desktop-panel);
+}
+.desktop-app .control-editor :is(.control-slot-options, .control-picker-filters) button {
+  min-height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--desktop-line);
+  color: var(--desktop-ink);
+  background: var(--desktop-input);
+  font-weight: 600;
+}
+.desktop-app .control-editor :is(.control-slot-options, .control-picker-filters) button[aria-pressed='true'] {
+  border-color: var(--desktop-blue);
+  color: var(--desktop-blue);
+  background: var(--desktop-soft);
+}
+.desktop-app .control-editor .control-actions { margin-top: 14px; }
+.desktop-app .control-editor .control-saved { color: var(--desktop-blue); }
+@media (max-width: 690px) {
+  .desktop-app .control-editor .control-editor-body { padding: 12px; }
+  .desktop-app .control-editor .control-direction-workspace { grid-template-columns: minmax(0, 1fr); }
+  .desktop-app .control-list-heading { flex-wrap: wrap; gap: 9px; }
+}
+.desktop-app .control-direction-workspace:not(:has(.control-slot-actions)) {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-block: 8px;
+}
+.desktop-app .control-editor .control-saved {
+  width: fit-content;
+  margin: 10px 0 0;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--desktop-soft);
+  font-size: 12px;
+}

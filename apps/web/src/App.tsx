@@ -1,6 +1,6 @@
+import { SettingsTransfer } from './SettingsTransfer';
 import { Handbook } from './desktop/Handbook';
 import { holdLabel, holdTime } from '../../../packages/core/src/gestureTiming';
-import { UsageGuide } from './UsageGuide';
 import {ReactionSettings} from './ReactionSettings';
 import { useEffect, useRef, useState } from 'react';
 import { Hand as HandIcon, MousePointer2, Camera, BookOpen, List, Play, Square, ArrowUpRight, ArrowRight, ScanLine, ShieldCheck, RotateCcw, Download, X, ChevronDown, Check, Move, Maximize2, Minimize2, CircleHelp, Grip, Sparkles, Crosshair, Pause, VideoOff, ChevronRight, ArrowDown, CheckCircle2, Wand2, SlidersHorizontal, CheckCheck, Zap, FileText } from 'lucide-react';
@@ -13,13 +13,14 @@ import { useGojoPhoto } from './useGojoPhoto';
 import { SkillPlayer, type SkillPlayerHandle } from './SkillPlayer';
 import { SkillSelectionMenu } from './SkillSelectionMenu';
 import { loadAccountSkills, loadSkills, type Skill } from './skillStorage';
-import { ControlEditor } from './ControlEditor';
+import { ControlEditor, type ControlEditorPanel } from './ControlEditor';
 import { DirectionalMenu } from './DirectionalMenu';
 import { ACTION_OPTIONS, DEFAULT_CLICK_ITEMS, DEFAULT_SKILL_OPENER, SKILL_OPENERS, orderedSkills } from '../../../packages/core/src/controlMenus';
 import { FUNCTIONS, readBindings } from '../../../packages/core/src/catalog';
 import type { Hand, ExtraBinding } from '../../../packages/core/src/controller';
 import { ApiError, api, jsonRequest, type Account } from './accountApi';
-import { AccountPage, DownloadPage, HomePage, WindowsMark, asset, type TestMode } from './SitePages';
+import { AccountPage, WindowsMark, asset, type TestMode } from './SitePages';
+import { DownloadPage, HomePage } from './homepage/HomePage';
 import { PracticeGallery, PRACTICE_STEPS } from './PracticeGallery';
 import { useDesktopMedia } from './desktop/useDesktopMedia';
 import { DesktopHeader } from './desktop/DesktopHeader';
@@ -108,6 +109,7 @@ export default function App() {
   const scrollDirectionLabel = showScrollImage ? '손끝' : '제어 손의 손바닥';
   const [view, setView] = useState<State>({ ...engine.current.state });
   const [selectedHandVisible, setSelectedHandVisible] = useState(false);
+  const [controlEditorPanel, setControlEditorPanel] = useState<ControlEditorPanel>('custom');
   const [settingsSection, setSettingsSection] = useState('기능·제스처');
   const [nav, setNav] = useState(currentPage), [test, setTest] = useState('move'), [help, setHelp] = useState(false);
   const [warning, setWarning] = useState(''), [notice, setNotice] = useState('카메라를 연결하고 시작 제스처를 보여주세요.'), [logs, setLogs] = useState<Log[]>([]);
@@ -357,6 +359,34 @@ export default function App() {
     setNotice('설정을 저장했어요. 제어 시작을 다시 눌러주세요.');
     return null;
   }
+  /** 설정 가져오기는 설정값과 추가 연결을 함께 적용하고 저장 실패 시 이전 연결값을 돌립니다. */
+  function importSettings({ settings: next, bindings }: { settings: Settings; bindings: ExtraBinding[] }) {
+    const key = 'kkaddak.extra-bindings.v1';
+    let previous: string | null = null;
+    try {
+      if (!accountId) {
+        previous = localStorage.getItem(key);
+        localStorage.setItem(key, JSON.stringify(bindings));
+      }
+    } catch {
+      return '저장 공간에 손동작 연결을 기록하지 못했어요.';
+    }
+    const error = updateSettings(next, bindings);
+    if (error) {
+      if (!accountId) {
+        try {
+          if (previous === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, previous);
+        } catch {
+          return '설정 적용에 실패했고 이전 연결을 복구하지 못했어요.';
+        }
+      }
+      return error;
+    }
+    setExtras(bindings);
+    return null;
+  }
+
   // 화면을 바꿀 때 제어를 해제하고 새 화면의 첫 안내부터 보여줍니다.
   function showPage(n: string) {
     stop(); setWarning(''); navRef.current=n; setNav(n); setContext(false);
@@ -463,13 +493,13 @@ export default function App() {
       <DesktopSidebar page={nav} open={openNav} account={account} guest={guest} />
     )}
     <header className="topbar site-topbar">
-      <a className="brand" href="#home" onClick={e=>{e.preventDefault();desktop ? openNav('lab') : openNav('home');}} aria-label="까딱 홈"><img src={asset(desktop ? 'brand/kkaddak-desktop-logo.png' : 'brand/kkaddak-logo.png')} alt="까딱 KKADDAK"/></a>
+      <a className="brand" href="#home" onClick={e=>{e.preventDefault();desktop ? openNav('lab') : openNav('home');}} aria-label="까딱 홈"><img src={asset('brand/kkaddak-desktop-logo.png')} alt="까딱 KKADDAK"/></a>
       {desktop && <DesktopHeader live={live} loading={loading} handVisible={selectedHandVisible}
         running={running && view.tracking} dark={dark} onToggleTheme={() => setDark(value => !value)} />}
       {!desktop && (
         <nav className="main-nav" aria-label="메인 메뉴">
-          {[['home', '홈'], ['lab', '테스트'], ['settings', '설정'], ['skills', '스킬'], ['guide', '사용법']].map(([id, label]) => (
-            <button key={id} className={nav === id ? 'active' : ''} onClick={() => {
+          {[['home', '홈'], ['lab', '테스트'], ['settings', '설정'], ['skills', '스킬'], ['guide', '설명서']].map(([id, label]) => (
+            <button key={id} className={nav === id ? 'active' : ''} aria-current={nav === id ? 'page' : undefined} onClick={() => {
               if (id === 'lab') openPractice('guide');
               else openNav(id);
             }}>
@@ -496,7 +526,7 @@ export default function App() {
     <main id={desktop ? 'desktop-workspace' : undefined}>
       {nav==='desktop-linked' && <section className="account-page"><div className="account-card"><h1>Google 인증 완료</h1><p>까딱 Windows 앱으로 돌아가주세요.</p></div></section>}
       {nav==='home' && <HomePage open={openNav} practice={openPractice}/>}
-      {nav==='download' && <DownloadPage practice={()=>openPractice('guide')}/>}
+      {nav==='download' && <DownloadPage practice={() => openPractice('guide')} installHelp={() => openNav('guide')} />}
       {ACCOUNT_ROUTES.includes(nav) && (
         <AccountPage
           key={nav}
@@ -507,14 +537,14 @@ export default function App() {
           onGuestStart={desktop && !account ? startGuest : undefined}
         />
       )}
-      {['settings','skills','guide','logs'].includes(nav) && <div className={`site-page-title ${nav==='logs' ? '' : 'section-hero'}`}>
-        <div><h1>{{settings:'내 설정',skills:'내 스킬',guide:desktop ? '설명서' : '사용법',logs:'실행 기록'}[nav]}</h1>
+      {(['settings','guide','logs'].includes(nav) || desktop && nav === 'skills') &&
+      <div className={`site-page-title ${desktop && nav !== 'logs' ? 'section-hero' : 'web-page-heading'}`}>
+        <div><h1>{{settings:'내 설정',skills:'내 스킬',guide:'설명서',logs:'실행 기록'}[nav]}</h1>
           {nav==='settings'&&<p>손동작에 연결할 기능과 반응 속도를 내게 맞춰요.</p>}
           {nav==='skills'&&<p>손동작을 골라 영상이나 음향을 연결하고 카메라로 시험해요.</p>}
           {nav==='guide'&&<p>손 모양과 동작 순서를 확인하고, 입력이 끊겼을 때 해결 방법을 찾아보세요.</p>}
         </div>
         {nav==='settings'&&<div className="section-actions"><span role="status">{sync || (!account ? (desktop ? '이 PC에 저장돼요.' : '이 브라우저에 저장돼요.') : '')}</span><button className="button secondary" onClick={()=>openPractice('custom')}><Play size={16}/> {desktop ? '제어 화면 열기' : '내 설정 테스트'}</button></div>}
-        {nav==='skills'&&!desktop&&<span className="save-chip"><ShieldCheck size={16}/>{account ? '계정에 저장' : desktop ? '이 PC에 저장' : '이 브라우저에 저장'}</span>}
       </div>}
       {desktop ? (
         <div hidden={nav !== 'lab'}>
@@ -616,27 +646,44 @@ export default function App() {
       {nav==='skills'&&<Skills key={accountId ?? 'guest'} account={Boolean(accountId)} observation={observation} side={settings.side} camera={vision} holdMs={skillHold}
         skills={skills} onSkillsChange={setSkills} loadStatus={skillLoad} player={skillPlayer}/>}
       <SkillPlayer playerRef={skillPlayer}/>
-      {nav === 'guide' && (desktop
-        ? <Handbook openControl={() => openNav('lab')} />
-        : <UsageGuide desktop={false} practice={() => openPractice('guide')} />)}
+      {nav === 'guide' && (
+        <Handbook web={!desktop}
+          openDownload={() => openNav('download')}
+          openControl={() => desktop ? openNav('lab') : openPractice('guide')}
+          openSkills={() => openNav('skills')}
+          openSettings={() => { setSettingsSection('설정 백업'); openNav('settings'); }} />
+      )}
       {nav==='settings'&&<section className="settings-page">
         <aside className="settings-navigation"><div className="settings-categories" role="group" aria-label="내 설정 분류">
           {[
             ['기능·제스처', '기능에 손동작 연결', HandIcon],
             ['조작 편집', '클릭·스킬·내 목록 구성', List],
             ['반응·손 설정', '제어할 손과 움직임 조절', SlidersHorizontal],
+            ['설정 백업', '설정 가져오기와 내보내기', Download],
           ].map(([item, detail, Icon]) => {
             const SettingIcon = Icon as typeof HandIcon;
             return <button key={String(item)} type="button" aria-pressed={settingsSection===item}
-              onClick={()=>{setWarning('');setSettingsSection(String(item));}}><SettingIcon size={19}/>
+              onClick={()=>{setWarning('');setControlEditorPanel('custom');setSettingsSection(String(item));}}><SettingIcon size={19}/>
                 <span><b>{String(item)}</b><small>{String(detail)}</small></span></button>;
           })}
         </div></aside>
         <div className="settings-content">
-        {settingsSection==='조작 편집'&&<ControlEditor settings={settings} extras={extras} skills={skills} save={updateSettings} openSkills={()=>openNav('skills')}/>}
+        {settingsSection==='조작 편집'&&<ControlEditor initialPanel={controlEditorPanel} settings={settings} extras={extras} skills={skills} save={updateSettings} openSkills={()=>openNav('skills')}/>}
         {settingsSection==='반응·손 설정'&&<ReactionSettings settings={settings} save={updateSettings}>
-          <div className="settings-buttons"><button className="button secondary" onClick={()=>updateSettings({...structuredClone(DEFAULTS),bindings:settings.bindings,startPose:settings.startPose,releasePose:settings.releasePose,scrollPose:settings.scrollPose,menus:settings.menus})}>반응·손 설정 기본값</button><button className="button primary" onClick={()=>saveFile('kkaddak-settings-v5.json',JSON.stringify({schema:5,settings,bindings:extras},null,2))}>설정 내보내기</button><label className="button secondary">설정 가져오기<input type="file" accept="application/json,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>100000)throw Error();const d=JSON.parse(await f.text());const imported=migrateScrollSettings(d.settings);if(![3,4,5].includes(d.schema)||!imported)throw Error();const parsed=readBindings(d.bindings);if(!Array.isArray(d.bindings)||parsed.length!==d.bindings.length||controlConflict(imported,parsed))throw Error();if(updateSettings(imported,parsed))return;if(!accountId)localStorage.setItem('kkaddak.extra-bindings.v1',JSON.stringify(parsed));setExtras(parsed);}catch{setWarning('올바른 설정 파일이 아니거나 충돌하는 연결이 있어요.');}e.target.value='';}}/></label></div>{warning&&<div role="alert" className="error-box">{warning}</div>}</ReactionSettings>}
+          <div className="settings-buttons">
+            <button className="button secondary" onClick={() => updateSettings({
+              ...structuredClone(DEFAULTS), bindings: settings.bindings, startPose: settings.startPose,
+              releasePose: settings.releasePose, scrollPose: settings.scrollPose, menus: settings.menus,
+            })}>반응·손 설정 기본값</button>
+          </div>
+          {warning && <div role="alert" className="error-box">{warning}</div>}
+        </ReactionSettings>}
+        {settingsSection === '설정 백업' && <SettingsTransfer
+          onImport={importSettings}
+          onExport={() => saveFile('kkaddak-settings-v5.json', JSON.stringify({schema: 5, settings, bindings: extras}, null, 2))}
+        />}
         {settingsSection==='기능·제스처'&&<FunctionSettings openClickSettings={()=>{
+          setControlEditorPanel('click');
           setSettingsSection('조작 편집');
           requestAnimationFrame(()=>{
             const section=document.getElementById('click-menu-settings');
@@ -646,8 +693,8 @@ export default function App() {
         }} settings={settings} saveSettings={updateSettings} bindings={extras} onChange={setExtras} account={Boolean(accountId)} observation={observation} live={live} connect={()=>void vision.connect()} practiceAllowed={nav==='settings'}/>}
         </div>
       </section>}
-      {nav==='logs'&&<section className="panel logs-panel"><div className="panel-header"><h2>이번 세션의 기록 <span className="count-badge">{logs.length}</span></h2><div className="log-actions"><button className="text-button" onClick={()=>setLogs([])} disabled={!logs.length}>비우기</button><button className="button secondary" disabled={!logs.length} onClick={()=>{const csv=['시간,동작,결과,입력 출처',...logs.map(l=>[l.time,l.action,l.result,l.source].map(x=>'"'+x.replaceAll('"','""')+'"').join(','))].join('\n');saveFile('kkaddak-session.csv','\uFEFF'+csv,'text/csv;charset=utf-8');}}>CSV</button><button className="button primary" disabled={!logs.length} onClick={()=>saveFile('kkaddak-session.json',JSON.stringify({app:'KKADDAK 0.6.6',exportedAt:new Date().toISOString(),userAgent:navigator.userAgent,settings,camera:vision.stats,counts,logs},null,2))}><Download size={15}/> JSON 내보내기</button></div></div>{!logs.length?<div className="empty-state"><span><List size={38} strokeWidth={1.4}/></span><h3>첫 움직임을 기다리고 있어요</h3><p>테스트에서 명령을 실행하면 이곳에 남아요.<br/>손 인식과 직접 조작은 따로 구분해요.</p><button className="button primary" onClick={()=>openNav('lab')}>테스트 시작하러 가기 <ArrowRight size={16}/></button></div>:<div className="log-table-wrap"><table><thead><tr><th>실행 시간</th><th>명령</th><th>결과</th><th>입력 방식</th></tr></thead><tbody>{logs.map((l,i)=><tr key={i}><td>{new Date(l.time).toLocaleTimeString('ko-KR')}</td><td><b>{l.action}</b></td><td>{l.result}</td><td><span className={`source-tag ${l.source==='손 인식'?'hand-source':''}`}>{l.source}</span></td></tr>)}</tbody></table></div>}<div className="log-footnote"><ShieldCheck size={15}/> 카메라 영상은 저장하지 않아요. 기록은 이번 탭에 최대 200개까지 남고, 새로고침하면 사라져요.</div></section>}
-      <footer><span className="footer-brand">까딱 <b>KKADDAK</b><i>작은 움직임, 새로운 입력.</i></span><span>카메라 영상은 내 기기에서 처리</span></footer>
+      {nav==='logs'&&<section className="panel logs-panel"><div className="panel-header"><h2>이번 세션의 기록 <span className="count-badge">{logs.length}</span></h2><div className="log-actions"><button className="text-button" onClick={()=>setLogs([])} disabled={!logs.length}>비우기</button><button className="button secondary" disabled={!logs.length} onClick={()=>{const csv=['시간,동작,결과,입력 출처',...logs.map(l=>[l.time,l.action,l.result,l.source].map(x=>'"'+x.replaceAll('"','""')+'"').join(','))].join('\n');saveFile('kkaddak-session.csv','\uFEFF'+csv,'text/csv;charset=utf-8');}}>CSV</button><button className="button primary" disabled={!logs.length} onClick={()=>saveFile('kkaddak-session.json',JSON.stringify({app:'KKADDAK 0.6.9',exportedAt:new Date().toISOString(),userAgent:navigator.userAgent,settings,camera:vision.stats,counts,logs},null,2))}><Download size={15}/> JSON 내보내기</button></div></div>{!logs.length?<div className="empty-state"><span><List size={38} strokeWidth={1.4}/></span><h3>첫 움직임을 기다리고 있어요</h3><p>테스트에서 명령을 실행하면 이곳에 남아요.<br/>손 인식과 직접 조작은 따로 구분해요.</p><button className="button primary" onClick={()=>openNav('lab')}>테스트 시작하러 가기 <ArrowRight size={16}/></button></div>:<div className="log-table-wrap"><table><thead><tr><th>실행 시간</th><th>명령</th><th>결과</th><th>입력 방식</th></tr></thead><tbody>{logs.map((l,i)=><tr key={i}><td>{new Date(l.time).toLocaleTimeString('ko-KR')}</td><td><b>{l.action}</b></td><td>{l.result}</td><td><span className={`source-tag ${l.source==='손 인식'?'hand-source':''}`}>{l.source}</span></td></tr>)}</tbody></table></div>}<div className="log-footnote"><ShieldCheck size={15}/> 카메라 영상은 저장하지 않아요. 기록은 이번 탭에 최대 200개까지 남고, 새로고침하면 사라져요.</div></section>}
+      <footer><span className="footer-brand">까딱 <b>KKADDAK</b></span><span>카메라 영상은 내 기기에서 처리</span></footer>
     </main>
     {warning&&nav!=='settings'&&<div className="toast" role="alert">{warning}<button onClick={()=>setWarning('')} aria-label="경고 닫기"><X size={16}/></button></div>}
     {help&&<div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setHelp(false);}}><section className="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title"><button className="icon-button modal-close" onClick={()=>setHelp(false)} aria-label="도움말 닫기"><X size={21}/></button><span className="modal-tag">LET'S GET STARTED</span><h2 id="help-title">처음이라면,<br/>이렇게 시작해요.</h2><div className="help-steps"><div><span>1</span><p><b>연결하고</b>카메라 연결을 누르고 권한을 허용해요.</p></div><div><span>2</span><p><b>손을 보여주고</b>왼손·오른손을 고른 뒤 손 전체를 보여줘요.</p></div><div><span>3</span><p><b>시작하고</b>{isPairedControl(controls.start)?'양손으로':'선택한 손으로'} ‘{controlGestureName(controls.start)}’ 자세를 {startHold} 유지해요.</p></div><div><span>4</span><p><b>가볍게 까딱</b>클릭·드래그·방향 스크롤·양손 행동을 시험해요.</p></div></div><div className="help-hint"><span>Esc</span> 언제든 제어를 중지할 수 있어요.</div><button className="button primary" onClick={()=>{setHelp(false);openNav('guide');}}>제스처를 먼저 볼게요 <ArrowRight size={17}/></button><button className="modal-skip" onClick={()=>setHelp(false)}>바로 시작할게요</button></section></div>}

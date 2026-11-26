@@ -1,0 +1,206 @@
+/* 홈과 동일한 글자 위계, 패널 여백, 버튼 간격을 웹 작업 화면에도 적용합니다. */
+.site-app:not(.desktop-app) .web-page-heading { margin: 0 0 clamp(18px, 2.8vw, 32px); }
+.site-app:not(.desktop-app) :is(.web-page-heading, .web-skill-heading) h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2rem, 4.1vw, 3.2rem);
+  line-height: 1.16;
+  letter-spacing: -.052em;
+}
+.site-app:not(.desktop-app) :is(.web-page-heading, .web-skill-heading) p {
+  margin: 7px 0 0;
+  font-size: 1.13rem;
+  line-height: 1.55;
+  color: var(--muted);
+  word-break: keep-all;
+}
+
+.site-app:not(.desktop-app) .web-skill-page {
+  grid-template-columns: minmax(238px, .42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 2.1vw, 22px);
+}
+.web-skill-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.site-app:not(.desktop-app) .web-skill-page .skill-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+}
+.site-app:not(.desktop-app) .web-skill-page :is(.skill-library, .skill-grid > .panel) { border-radius: 12px; }
+.site-app:not(.desktop-app) .web-skill-page .panel-header {
+  min-height: 59px;
+  padding: 11px clamp(13px, 2vw, 20px);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.site-app:not(.desktop-app) .web-skill-page .panel-header h2 {
+  color: var(--ink);
+  font-size: 1.19rem;
+  line-height: 1.45;
+}
+.site-app:not(.desktop-app) .web-skill-page .panel-header .soft-tag {
+  margin: 0;
+  white-space: normal;
+}
+.site-app:not(.desktop-app) .web-skill-page .skill-empty {
+  padding: 15px 17px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.site-app:not(.desktop-app) .web-skill-page .skill-list {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+.site-app:not(.desktop-app) .web-skill-page .skill-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+  padding: 5px;
+  margin: 0;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.site-app:not(.desktop-app) .web-skill-page .skill-list li[data-selected='true'] {
+  border-color: #a9baff;
+  background: var(--surface-accent);
+}
+.web-skill-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 7px;
+}
+.web-skill-row:hover { background: #e7edfc; }
+.web-skill-row img { display: block; width: 40px; height: 40px; padding: 2px; object-fit: contain; border-radius: 6px; background: white; }
+.web-skill-row span { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.web-skill-row small { color: var(--muted); font-size: .92rem; }
+.site-app:not(.desktop-app) .web-skill-page .skill-library .skill-actions { justify-content: flex-end; }
+.site-app:not(.desktop-app) .web-skill-page .skill-library .button { min-height: 34px; padding: 5px 9px; font-size: .92rem; }
+.web-skill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+.web-skill-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 39px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 650;
+}
+.web-skill-tabs button:is([aria-pressed='true'], :hover) {
+  border-color: #c5d2ff;
+  background: #fff;
+  color: var(--blue);
+}
+.web-skill-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  min-height: 224px;
+  gap: 10px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.web-skill-empty h2,.web-skill-empty p { margin: 0; }
+.web-skill-empty h2 { font-size: 1.2rem; }
+.web-skill-empty p { color: var(--muted); }
+.web-skill-empty svg { color: var(--blue); }
+.site-app:not(.desktop-app) .web-skill-page .skill-form { grid-template-columns: minmax(0, 1fr); }
+.site-app:not(.desktop-app) .web-skill-page .skill-form > * { min-width: 0; }
+.site-app:not(.desktop-app) .web-skill-page .skill-volume > span { display: flex; justify-content: space-between; }
+.site-app:not(.desktop-app) .web-skill-page .skill-volume input { min-height: 25px; padding: 0; margin: 0; }
+.web-skill-page .skill-message { padding: 10px; border-radius: 7px; overflow-wrap: anywhere; }
+.web-skill-page .skill-delete-confirm { margin: 12px 14px 0; background: #fff5f6; border-color: #f0d0d6; }
+.site-app:not(.desktop-app) .web-skill-page .skill-delete-trigger { color: #a1264d; }
+.site-app:not(.desktop-app) .web-skill-page .desktop-skill-footer { justify-content: end; padding-top: 12px; border-top: 1px solid var(--line); }
+.site-app:not(.desktop-app) .web-skill-page .desktop-skill-footer > :first-child { margin-inline-end: auto; }
+.site-app:not(.desktop-app) .web-skill-page .skill-camera .camera-frame {
+  width: min(calc(100% - 28px), 680px);
+  margin-inline: auto;
+}
+.site-app:not(.desktop-app) .web-skill-page .skill-camera .camera-placeholder p { color: #ecf1ff; font-size: 1rem; }
+.site-app:not(.desktop-app) .web-skill-page .skill-camera .camera-connect { min-height: 36px; font-size: .96rem; }
+.site-app:not(.desktop-app) .web-skill-page .skill-camera .skill-test-controls { justify-items: center; text-align: center; }
+
+/* 편집 중 내용이 길어져도 설정의 바깥 컨테이너와 사용법 이미지 높이에 영향을 주지 않습니다. */
+.site-app:not(.desktop-app) .settings-content :is(.reaction-settings, .control-editor) {
+  padding: 0;
+  margin-bottom: 0;
+  min-width: 0;
+  border-radius: 12px;
+}
+.site-app:not(.desktop-app) .settings-content .reaction-settings {
+  padding: 0 clamp(13px, 2.6vw, 24px);
+  border: 1px solid var(--line);
+}
+.site-app:not(.desktop-app) .settings-categories { margin: 0; }
+.site-app:not(.desktop-app) .control-list-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 9px; }
+.site-app:not(.desktop-app) .control-list-heading p { margin: 5px 0 0; }
+.site-app:not(.desktop-app) .control-list-heading > div { flex: 1 1 180px; min-width: 0; }
+.site-app:not(.desktop-app) .control-list-empty {
+  padding: 10px 13px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+.site-app:not(.desktop-app) .usage-picture { position: relative; }
+.site-app:not(.desktop-app) .usage-picture img { position: absolute; inset: 0; }
+.site-app:not(.desktop-app) .usage-card { border-radius: 12px; }
+.site-app:not(.desktop-app) .account-page { min-height: auto; }
+.site-app:not(.desktop-app) .account-card { border-radius: 14px; }
+.site-app:not(.desktop-app) .account-card .account-recovery { flex-wrap: wrap; }
+.site-app:not(.desktop-app) .test-results { gap: 8px 13px; flex-wrap: wrap; }
+.site-app:not(.desktop-app) .logs-panel { min-width: 0; }
+.site-app:not(.desktop-app) .log-actions { flex-wrap: wrap; }
+
+@media (max-width: 880px) {
+  .site-app:not(.desktop-app) .settings-categories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .site-app:not(.desktop-app) .web-skill-page { grid-template-columns: minmax(0, 1fr); }
+  .site-app:not(.desktop-app) .web-skill-page .skill-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .site-app:not(.desktop-app) .web-skill-page .skill-form { padding: 12px; }
+}
+@media (max-width: 520px) {
+  .site-app:not(.desktop-app) .settings-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-app:not(.desktop-app) .settings-categories button { justify-content: flex-start; }
+  .site-app:not(.desktop-app) .control-editor-body { padding: 12px; }
+  .site-app:not(.desktop-app) .custom-menu-form { padding: 10px; }
+  .site-app:not(.desktop-app) .catalog-notice { flex-wrap: wrap; }
+  .web-skill-tabs button { padding-inline: 7px; gap: 4px; }
+  .site-app:not(.desktop-app) .logs-panel > .panel-header { flex-wrap: wrap; }
+}

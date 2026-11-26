@@ -6,11 +6,44 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
 const port = 5173;
-const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json', '.wasm':'application/wasm', '.task':'application/octet-stream', '.svg':'image/svg+xml', '.png':'image/png' };
+const installer = resolve(root, '../apps/desktop/release/KKADDAK-Setup.exe');
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json', '.wasm':'application/wasm', '.task':'application/octet-stream', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' };
 // localhost에만 바인딩해 빌드 결과를 제공합니다. npm 설치 없이 Node.js만 있으면 실행됩니다.
 const server = http.createServer(async (req,res) => {
   try {
     const pathname=decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
+    // 로컬 웹에서도 같은 다운로드 주소로 동봉한 설치 파일을 제공합니다.
+    if (pathname === '/api/download/status' || pathname === '/api/download/windows') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+        return;
+      }
+      const info = await stat(installer).catch(() => null);
+      const available = info?.isFile() ?? false;
+      if (pathname === '/api/download/status') {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ available }));
+        return;
+      }
+      if (!available) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': 'attachment; filename="KKADDAK-Setup.exe"',
+        'Content-Length': info.size,
+        'X-Content-Type-Options': 'nosniff',
+      });
+      if (req.method === 'HEAD') res.end();
+      else {
+        const stream = createReadStream(installer);
+        stream.on('error', () => res.destroy());
+        res.on('close', () => stream.destroy());
+        stream.pipe(res);
+      }
+      return;
+    }
     const path=resolve(root, '.'+(pathname==='/'?'/index.html':pathname));
     if (!path.startsWith(root+sep)) { res.writeHead(403);res.end('Forbidden');return; }
     const info=await stat(path);

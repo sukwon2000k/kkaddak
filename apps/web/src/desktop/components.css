@@ -1,0 +1,117 @@
+/* Windows 앱의 일반 버튼과 아이콘 버튼은 같은 색·반경·상태를 사용합니다. */
+.desktop-app {
+  --action-height: 38px;
+  --action-radius: 8px;
+  --action-primary: #2446eb;
+  --action-primary-hover: #1d39d0;
+  --action-danger: #a12b46;
+}
+.desktop-app.desktop-dark {
+  --action-primary: #3c62e3;
+  --action-primary-hover: #3558ce;
+}
+.desktop-app :is(.button, .desktop-primary, .camera-connect, .desktop-file-label) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--action-height);
+  padding: 6px 12px;
+  border: 1px solid var(--desktop-line);
+  border-radius: var(--action-radius);
+  background: var(--desktop-panel);
+  color: var(--desktop-ink);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+}
+.desktop-app :is(.desktop-primary, .camera-connect, .button.primary) {
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: #fff;
+}
+.desktop-app :is(.desktop-primary, .camera-connect, .button.primary):hover:not(:disabled) {
+  border-color: var(--action-primary-hover);
+  background: var(--action-primary-hover);
+}
+.desktop-app :is(.button.danger, .desktop-primary.stopping) {
+  border-color: var(--action-danger);
+  background: var(--action-danger);
+  color: #fff;
+}
+.desktop-app .desktop-primary { width: 100%; }
+.desktop-app .button.secondary:hover:not(:disabled) { background: var(--desktop-soft); }
+.desktop-app .icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--action-radius);
+  color: var(--desktop-muted);
+  background: transparent;
+}
+.desktop-app .icon-button:hover:not(:disabled) {
+  color: var(--desktop-blue);
+  background: var(--desktop-soft);
+}
+.desktop-app .desktop-theme-button { align-self: center; }
+.desktop-app :is(.button, .icon-button, .camera-connect, .desktop-primary, .desktop-work-tabs button):focus-visible {
+  outline: 2px solid var(--desktop-blue);
+  outline-offset: 2px;
+}
+.desktop-app :is(.button, .icon-button, .camera-connect, .desktop-primary):disabled { opacity: .48; }
+.desktop-app .text-button { color: var(--desktop-blue); font-weight: 650; }
+.desktop-app .desktop-work-tabs { gap: 7px; flex-wrap: wrap; }
+.desktop-app .desktop-work-tabs button {
+  min-height: var(--action-height);
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 650;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.desktop-app .desktop-work-tabs button:hover:not(:disabled) { color: var(--desktop-blue); }
+.desktop-app .desktop-work-tabs button[aria-pressed='true'] {
+  color: var(--desktop-blue);
+  border-bottom-color: var(--desktop-blue);
+}
+.desktop-app .desktop-segment button,
+.desktop-app .desktop-choices button {
+  min-height: 30px;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.desktop-app .desktop-skill-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 9px;
+  min-height: 226px;
+  padding: 18px;
+  text-align: center;
+  color: var(--desktop-muted);
+}
+.desktop-app .desktop-skill-empty svg { color: var(--desktop-blue); }
+.desktop-app .desktop-skill-empty h2 { margin: 0; font-size: 17px; color: var(--desktop-ink); }
+.desktop-app .desktop-skill-empty p { margin: 0; }
+.desktop-app .desktop-skill-toolbar,
+.desktop-app .desktop-skill-footer { gap: 8px; }
+.desktop-app .account-card .button { width: 100%; }
+.desktop-app .account-recovery button:focus-visible { outline: 2px solid var(--desktop-blue); }
+.desktop-app .desktop-binding-button {
+  min-height: var(--action-height);
+  border-radius: var(--action-radius);
+}
+.desktop-app .account-card form > .button {
+  min-height: var(--action-height);
+  font-size: 13px;
+}

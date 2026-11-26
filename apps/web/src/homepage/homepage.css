@@ -1,0 +1,180 @@
+/* 웹 전용 스타일입니다. 앱의 브랜드 색을 사용하되 브라우저에 맞는 여백과 글자 크기를 적용합니다. */
+.site-app:not(.desktop-app) {
+  --ink: #10192d;
+  --muted: #4d5a70;
+  --line: #dde4ee;
+  --blue: #2345eb;
+  --link: var(--blue);
+  --edge: var(--line);
+  --surface-soft: #f5f7fd;
+  --surface-accent: #edf1ff;
+  --web-gutter: clamp(16px, 4.4vw, 70px);
+  --web-width: 1216px;
+  background: #fff;
+  font-family: 'Segoe UI Variable Text', 'Pretendard', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+}
+.site-app:not(.desktop-app) main {
+  width: calc(100% - 2 * var(--web-gutter));
+  max-width: var(--web-width);
+  padding-top: clamp(22px, 4vw, 42px);
+}
+.site-app:not(.desktop-app) main:has(.kk-home) { padding-top: 0; }
+.site-app:not(.desktop-app) .site-topbar {
+  min-height: 68px;
+  height: auto;
+  padding: 0 max(var(--web-gutter), calc((100% - var(--web-width)) / 2));
+  border-color: var(--line);
+  gap: clamp(12px, 3vw, 37px);
+}
+.site-app:not(.desktop-app) .site-topbar .brand { min-width: 0; }
+.site-app:not(.desktop-app) .site-topbar .brand img {
+  width: clamp(87px, 9vw, 112px);
+  height: 42px;
+}
+.site-app:not(.desktop-app) .main-nav { padding: 4px 0; gap: 2px; }
+.site-app:not(.desktop-app) .main-nav button {
+  min-height: 42px;
+  padding: 8px clamp(8px, 1.25vw, 17px);
+  color: var(--muted);
+  font-size: .96rem;
+  font-weight: 650;
+  border-radius: 8px;
+}
+.site-app:not(.desktop-app) .main-nav button:is(.active, :hover) {
+  color: var(--blue);
+  background: var(--surface-accent);
+  box-shadow: none;
+}
+.site-app:not(.desktop-app) .button {
+  min-height: 43px;
+  padding: 9px 15px;
+  font-size: 1rem;
+  font-weight: 650;
+  border-radius: 9px;
+}
+.site-app:not(.desktop-app) :is(.button.primary, .main-action:not(.danger)) {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.site-app:not(.desktop-app) .button.primary:hover:not(:disabled) { background: #1835cc; }
+.site-app:not(.desktop-app) .button.secondary {
+  color: var(--ink);
+  border-color: #cdd6e7;
+  background: #fff;
+}
+.site-app:not(.desktop-app) .button.secondary:hover { color: var(--blue); background: #f5f7ff; }
+
+.kk-home { word-break: keep-all; }
+.home-download .home-description { max-width: 34ch; }
+.home-description {
+  max-width: 34ch;
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: clamp(1.14rem, 1.35vw, 1.35rem);
+  line-height: 1.65;
+}
+.kk-home .home-download .button { min-height: 48px; padding-inline: 18px; }
+.home-privacy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 17px 0 0;
+  color: var(--muted);
+  font-size: .95rem;
+  line-height: 1.55;
+}
+.home-privacy svg { color: #375685; flex: none; }
+
+.home-practice {
+  padding: clamp(21px, 3.3vw, 47px);
+  border: 1px solid #e3e9fc;
+  border-radius: clamp(14px, 2vw, 22px);
+  background: #f3f6ff;
+}
+.home-section-copy h2 {
+  margin: 0;
+  font-size: clamp(1.62rem, 2.5vw, 2.45rem);
+  line-height: 1.28;
+  letter-spacing: -.045em;
+}
+.home-section-copy p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 1.15rem;
+  line-height: 1.55;
+}
+.home-practice-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+.home-practice-options article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+.home-practice-options article .button { grid-column: 2; justify-self: start; }
+.home-option-icon {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 41px;
+  height: 41px;
+  border-radius: 9px;
+  background: #edf1ff;
+  color: var(--blue);
+}
+.home-practice-options h3 { margin: 0; font-size: 1.27rem; letter-spacing: -.03em; }
+.home-practice-options p { margin: 5px 0 0; font-size: 1.08rem; color: var(--muted); line-height: 1.55; }
+.home-gestures { padding-block: clamp(34px, 5.4vw, 72px); }
+.home-download {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .57fr);
+  align-items: center;
+  gap: 28px;
+  padding: clamp(22px, 5.4vw, 74px);
+  margin-top: clamp(18px, 3.5vw, 44px);
+  border-radius: 20px;
+  background: #f3f6ff;
+}
+.home-download h1 { font-size: clamp(2.55rem, 4.45vw, 4.65rem); }
+.home-install-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 0;
+  margin: 18px 0 0;
+  list-style-position: inside;
+}
+.home-install-steps li { padding: 15px; border-top: 1px solid var(--line); font-size: 1.15rem; }
+.home-install-steps li::marker { color: var(--blue); font-weight: 700; }
+.home-install-steps p { margin: 8px 0 0; color: var(--muted); line-height: 1.55; }
+
+.site-app:not(.desktop-app) main:has(.kk-home) > footer > span:last-child { font-size: .95rem; }
+.site-app:not(.desktop-app) .practice-tabs button { font-size: 1rem; min-height: 41px; }
+
+@media (max-width: 900px) {
+  .site-app:not(.desktop-app) .site-topbar { gap: 0 14px; padding-top: 7px; }
+  .site-app:not(.desktop-app) .site-topbar .main-nav { justify-content: start; }
+}
+@media (max-width: 700px) {
+  .home-download { grid-template-columns: 1fr; }
+  .site-app:not(.desktop-app) .lab-grid { grid-template-columns: minmax(0, 1fr); }
+  .site-app:not(.desktop-app) .control-actions { flex-wrap: wrap; min-width: 0; }
+  .site-app:not(.desktop-app) .test-tabs { flex-wrap: wrap; }
+}
+@media (max-width: 480px) {
+  .site-app:not(.desktop-app) .site-topbar .main-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .site-app:not(.desktop-app) .main-nav button { justify-content: center; padding-inline: 4px; }
+  .home-practice-options, .home-install-steps { grid-template-columns: 1fr; }
+}

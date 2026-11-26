@@ -4,15 +4,33 @@ html:has(.windows-overlay), body:has(.windows-overlay) {
   overflow: hidden;
 }
 .windows-overlay { pointer-events: none; position: fixed; inset: 0; }
+/* 추적 상태만 반투명으로 표시해 뒤에 있는 브라우저 화면을 읽을 수 있게 합니다. */
 .overlay-badge {
-  position: absolute; top: 14px; left: 14px;
-  display: flex; align-items: flex-start; gap: 10px;
-  border: 1px solid #d1dfff; border-radius: 12px;
-  background: #fff; color: #10224a;
-  padding: 9px 13px; box-shadow: 0 4px 20px #09193930;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  max-width: calc(100% - 20px);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgb(12 19 35 / 55%);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+  text-shadow: 0 1px 2px #08101d, 0 0 4px #08101d;
 }
-.overlay-badge i { width: 8px; height: 8px; border-radius: 50%; background: #0847ed; margin-top: 6px; }
-.overlay-badge.tracking-lost i { background: #bc690a; }
+.overlay-badge i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #9abaff;
+}
+.overlay-badge.tracking-lost i { background: #ffbd73; }
+.overlay-badge > div { min-width: 0; overflow-wrap: anywhere; }
 .overlay-badge strong, .overlay-badge small { display: block; }
 .overlay-badge small { font-size: 12px; }
 .overlay-gauge { position: absolute; transform: translate(-50%, -50%); width: 48px; height: 48px; }
@@ -30,5 +48,5 @@ html:has(.windows-overlay), body:has(.windows-overlay) {
 .overlay-options span { padding: 5px 8px; border-radius: 6px; font-size: 13px; }
 .overlay-options span.chosen { background: #d9e6ff; }
 
-.overlay-click-result { margin-top: 4px; color: #176337; font-weight: 700; }
-.overlay-click-result[data-result="rejected"] { color: #9c2936; }
+.overlay-click-result { margin-top: 4px; color: #d0ffdc; font-weight: 700; }
+.overlay-click-result[data-result="rejected"] { color: #ffd9df; }

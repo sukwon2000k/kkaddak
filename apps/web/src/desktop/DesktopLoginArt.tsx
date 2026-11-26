@@ -8,9 +8,9 @@ const fingers = [
 ];
 const joints = [...new Set(fingers.flatMap(finger => finger.split(' ')))];
 
-export function DesktopLoginArt() {
+/** 로그인과 홈 미리보기에서 동일한 정적 관절선을 그립니다. */
+export function HandLandmarks() {
   return (
-    <div className="desktop-login-art">
       <svg viewBox="0 0 270 285" aria-hidden="true">
         {fingers.map(points => <polyline key={points} points={points} />)}
         <polyline points="108,150 134,140 160,145 181,156" />
@@ -23,6 +23,13 @@ export function DesktopLoginArt() {
           return <circle className="fingertip" key={points} cx={x} cy={y} r="5" />;
         })}
       </svg>
+  );
+}
+
+export function DesktopLoginArt() {
+  return (
+    <div className="desktop-login-art">
+      <HandLandmarks />
       <div><h2>손가락 까딱,<br />Windows가 움직여요.</h2>
         <p>웹캠으로 커서, 클릭, 드래그를 조작하세요.</p></div>
     </div>

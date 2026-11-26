@@ -52,8 +52,16 @@ const FILE_TYPES = {
 
 /** 스킬 설정, 같은 카메라의 손 인식, 기기에 저장된 효과 파일 재생을 관리합니다. */
 export function Skills({ account, observation, side, camera, skills, onSkillsChange, loadStatus, player, holdMs }: Props) {
-  const [workspace, setWorkspace] = useState<'edit' | 'test'>('edit');
-  const [draft, setDraft] = useState<Draft>(NEW_SKILL);
+  const desktop = Boolean(window.kkaddakDesktop);
+  const [workspace, setWorkspace] = useState<'edit' | 'create' | 'test'>('edit');
+  // 생성 양식과 기존 스킬 편집값은 탭을 오갈 때 서로 덮어쓰지 않습니다.
+  const [creation, setCreation] = useState<Draft | null>(null);
+  const [editing, setEditing] = useState<Draft>(NEW_SKILL);
+  const draft = workspace === 'create' ? creation ?? NEW_SKILL : editing;
+  const setDraft = workspace === 'create' ? setCreationDraft : setEditing;
+  function setCreationDraft(next: Draft | ((previous: Draft) => Draft)) {
+    setCreation(previous => typeof next === 'function' ? next(previous ?? NEW_SKILL) : next);
+  }
   const [videoReady, setVideoReady] = useState(false);
   const [videoRevision, setVideoRevision] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -68,6 +76,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
   const playingRef = useRef(false);
   const trigger = useRef<SkillTrigger | null>(null);
   const preview = useRef<HTMLVideoElement>(null);
+  const editorHeading = useRef<HTMLHeadingElement>(null);
   const live = camera.status === 'ready';
   const gojoPhoto = useGojoPhoto(live && armed && skills.some(skill => skill.gesture === 'gojo'));
   const conflict = skills.find(skill => skill.id !== draft.id && skill.gesture === draft.gesture);
@@ -206,7 +215,9 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
         await saveSkill(skill);
         onSkillsChange(await loadSkills());
       }
-      setDraft(NEW_SKILL);
+      setEditing(skill);
+      if (workspace === 'create') setCreation(null);
+      setWorkspace('edit');
       setFormMessage(`‘${skill.name}’ 스킬을 저장했어요.`);
     } catch (error) {
       setFormMessage(error instanceof DOMException && error.name === 'ConstraintError'
@@ -230,7 +241,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
         trigger.current = null;
         setArmed(false);
       }
-      if (draft.id === id) setDraft(NEW_SKILL);
+      if (editing.id === id) setEditing(NEW_SKILL);
       setFormMessage('스킬과 저장된 효과 파일을 삭제했어요.');
     } catch {
       setFormMessage('스킬을 삭제하지 못했어요. 다시 시도해주세요.');
@@ -240,64 +251,126 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
     }
   }
 
-  /** 테스트 화면을 떠나면 감지만 멈추고 편집 중인 파일은 유지합니다. */
-  function openEditor() {
+  /** 작업 탭을 바꿀 때 테스트를 멈추고 해당 양식의 영상 길이를 다시 확인합니다. */
+  function openWorkspace(next: typeof workspace) {
+    if (next === workspace) return;
     if (armed) toggleTest();
-    setWorkspace('edit');
-  }
-
-  // 스킬을 왼쪽에서 선택하고 같은 편집 패널에 불러옵니다.
-  const desktop = Boolean(window.kkaddakDesktop);
-  function editSkill(skill: Draft) {
-    openEditor();
+    else if (playingRef.current) player.current?.stop();
+    setWorkspace(next);
+    setConfirmDelete(null);
     setVideoReady(false);
     setVideoRevision(value => value + 1);
-    setDraft(skill);
+    setFormMessage('');
+    setMessage('');
+  }
+
+  function createSkill() {
+    if (!creation) setCreation(NEW_SKILL);
+    openWorkspace('create');
+  }
+
+  /** 저장된 항목을 선택할 때만 편집 탭에 값을 불러옵니다. */
+  function editSkill(skill: Draft) {
+    openWorkspace('edit');
+    if (workspace === 'edit' && (editing.id !== skill.id || editing.video !== skill.video)) {
+      setVideoReady(false);
+      setVideoRevision(value => value + 1);
+    }
+    setEditing(skill);
     setFormMessage('');
     setConfirmDelete(null);
   }
 
   const library = (
-      <section className="panel skill-library" aria-labelledby="skill-library-title">
-        <div className="panel-header">
-          <h2 id="skill-library-title">내 스킬 <span className="count-badge">{skills.length}</span></h2>
-          <span className="soft-tag">{account ? '계정에 저장' : localStorageLabel}</span>
-        </div>
-        {!skills.length && <p className="skill-empty">{loadStatus === 'loading' ? '저장된 스킬을 불러오고 있어요.' : '등록된 스킬이 없어요.'}</p>}
-        <ul className="skill-list">{skills.map(skill => <li key={skill.id} data-selected={draft.id === skill.id}>
-          {desktop ? <button type="button" className="desktop-skill-row" onClick={() => editSkill(skill)}>
-            <img src={`${import.meta.env.BASE_URL}gestures/${SKILL_CARD_GUIDES[skill.gesture].image}`} alt="" />
-            <span><b>{skill.name}</b><small>{SKILL_POSE_NAMES[skill.gesture]}{skill.video ? ' · 영상' : ''}{skill.audio ? ' · 음향' : ''}</small></span>
-          </button> : <div><h3>{skill.name}</h3><p>{SKILL_POSE_NAMES[skill.gesture]} · {[skill.video && SKILL_DISPLAY_LABELS[skill.displayMode], skill.audio && '음향'].filter(Boolean).join(' + ')}</p></div>}
-          <div className="skill-actions">
-            {confirmDelete === skill.id ? <>
-              <button className="button danger" disabled={busy} onClick={() => void remove(skill.id)}>삭제 확인</button>
-              <button className="button secondary" onClick={() => setConfirmDelete(null)}>취소</button>
-            </> : <>
-              <button className="button secondary" disabled={!!playing} onClick={() => play(skill)}><Play size={15}/> 미리보기</button>
-              {!desktop && <button className="button secondary" disabled={busy} onClick={() => {
-                editSkill(skill);
-                requestAnimationFrame(() => document.getElementById('skill-register-title')?.scrollIntoView({ block: 'nearest' }));
-              }}><Pencil size={15}/> 편집</button>}
-              <button className="icon-button" type="button" disabled={busy} aria-label={`${skill.name} 삭제`} onClick={() => setConfirmDelete(skill.id)}><Trash2 size={16}/></button>
-            </>}
-          </div>
-        </li>)}</ul>
-      </section>
+    <section className="panel skill-library" aria-labelledby="skill-library-title">
+      <div className="panel-header">
+        <h2 id="skill-library-title">내 스킬 <span className="count-badge">{skills.length}</span></h2>
+        <span className="soft-tag">{account ? '계정에 저장' : localStorageLabel}</span>
+      </div>
+      {!skills.length && (
+        <p className="skill-empty">
+          {loadStatus === 'loading' ? '저장된 스킬을 불러오고 있어요.'
+            : loadStatus === 'error' ? '저장된 스킬을 불러오지 못했어요.'
+            : '등록된 스킬이 없어요.'}
+        </p>
+      )}
+      {skills.length > 0 && <ul className="skill-list">
+        {skills.map(skill => {
+          const selected = workspace === 'edit' && editing.id === skill.id;
+          return (
+            <li key={skill.id} data-selected={selected}>
+              <button type="button" className={desktop ? 'desktop-skill-row' : 'web-skill-row'}
+                aria-pressed={selected} disabled={busy} onClick={() => {
+                  editSkill(skill);
+                  if (!desktop) requestAnimationFrame(() => {
+                    editorHeading.current?.focus({ preventScroll: true });
+                    editorHeading.current?.scrollIntoView({ block: 'nearest' });
+                  });
+                }}>
+                <img src={`${import.meta.env.BASE_URL}gestures/${SKILL_CARD_GUIDES[skill.gesture].image}`} alt="" />
+                <span><b>{skill.name}</b><small>{SKILL_POSE_NAMES[skill.gesture]}{skill.video ? ' · 영상' : ''}{skill.audio ? ' · 음향' : ''}</small></span>
+              </button>
+              <div className="skill-actions">
+                <button type="button" className="button secondary" disabled={!!playing}
+                  aria-label={`${skill.name} 미리보기`} onClick={() => play(skill)}>
+                  <Play size={15} aria-hidden="true" /> 미리보기
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>}
+    </section>
   );
 
   return (
-    <div className="skill-page">
-      {desktop && <div className="desktop-skill-toolbar"><button type="button" className="button primary"
-        disabled={busy} onClick={() => editSkill(NEW_SKILL)}><Plus size={17} /> 새 스킬</button></div>}
-      {desktop && library}
+    <div className={`skill-page${desktop ? '' : ' web-skill-page'}`}>
+      <header className={desktop ? 'desktop-skill-toolbar' : 'web-skill-heading'}>
+        {!desktop && <div><h1>스킬</h1><p>손동작에 영상이나 음향을 연결하고 카메라에서 시험해 보세요.</p></div>}
+        <button type="button" className="button primary" disabled={busy} onClick={createSkill}>
+          <Plus size={17} /> 새 스킬
+        </button>
+      </header>
+      {library}
       <div className="skill-grid">
-        {desktop && <div className="desktop-work-tabs" role="group" aria-label="스킬 작업 모드">
-          <button type="button" aria-pressed={workspace === 'edit'} onClick={openEditor}><Pencil size={16} /> 편집</button>
-          <button type="button" aria-pressed={workspace === 'test'} onClick={() => setWorkspace('test')}><Camera size={16} /> 카메라 테스트</button>
+        <div className={desktop ? 'desktop-work-tabs' : 'web-skill-tabs'} role="group" aria-label="스킬 작업 모드">
+          <button type="button" aria-pressed={workspace === 'edit'} disabled={busy}
+            onClick={() => openWorkspace('edit')}><Pencil size={16} /> 편집</button>
+          {creation && <button type="button" aria-pressed={workspace === 'create'} disabled={busy}
+            onClick={() => openWorkspace('create')}><Plus size={16} /> 생성</button>}
+          <button type="button" aria-pressed={workspace === 'test'} disabled={busy}
+            onClick={() => openWorkspace('test')}><Camera size={16} /> 카메라 테스트</button>
+        </div>
+        {workspace === 'edit' && !draft.id && <div className={desktop ? 'desktop-skill-empty' : 'web-skill-empty'}>
+          <Pencil size={22} aria-hidden="true" />
+          <h2>편집할 스킬을 선택하세요</h2>
+          <p>{skills.length ? '내 스킬 목록에서 스킬을 고르세요.' : '새 스킬을 만들면 내 스킬 목록에 나타나요.'}</p>
+          {!skills.length && <button type="button" className="button secondary" onClick={createSkill}>
+            <Plus size={16} /> 스킬 만들기
+          </button>}
+          {formMessage && <p role="status">{formMessage}</p>}
         </div>}
-        <section hidden={desktop && workspace !== 'edit'} className="panel skill-registration" aria-labelledby="skill-register-title">
-          <div className="panel-header"><h2 id="skill-register-title"><Sparkles size={19}/> {draft.id ? '스킬 편집' : '스킬 등록'}</h2></div>
+        {(workspace !== 'test' && (workspace === 'create' || draft.id)) &&
+        <section className="panel skill-registration" aria-labelledby="skill-register-title">
+          <div className="panel-header skill-editor-header"><h2 id="skill-register-title" ref={editorHeading} tabIndex={-1}>
+            <Sparkles size={19}/> {draft.id ? '스킬 편집' : '새 스킬 만들기'}
+          </h2>
+            {workspace === 'edit' && draft.id &&
+              <button type="button" className="button secondary skill-delete-trigger"
+                aria-expanded={confirmDelete === draft.id} disabled={busy}
+                onClick={() => setConfirmDelete(draft.id ?? null)}><Trash2 size={16} /> 삭제</button>}
+          </div>
+          {draft.id && confirmDelete === draft.id && (
+            <div className="skill-delete-confirm" role="group" aria-label="스킬 삭제 확인">
+              <p><b>‘{skills.find(skill => skill.id === draft.id)?.name ?? draft.name}’</b> 스킬을 삭제할까요?</p>
+              <div>
+                <button type="button" className="button secondary" disabled={busy} onClick={() => setConfirmDelete(null)}>취소</button>
+                <button type="button" className="button danger" disabled={busy} onClick={() => {
+                  if (draft.id) void remove(draft.id);
+                }}>삭제 확인</button>
+              </div>
+            </div>
+          )}
           <form className="skill-form" onSubmit={submit}>
             <label>스킬 이름<input value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="스킬 이름을 입력하세요" maxLength={40} required/></label>
             <p className="skill-note">발동 제스처는 스킬 목록이 열린 뒤에 사용해요.</p>
@@ -368,7 +441,12 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
             </label>
             <div className="skill-actions desktop-skill-footer">
               <button type="button" className="button secondary" onClick={() => {
-                editSkill(skills.find(skill => skill.id === draft.id) ?? NEW_SKILL);
+                if (workspace === 'create') {
+                  setCreation(null);
+                  openWorkspace('edit');
+                } else {
+                  editSkill(skills.find(skill => skill.id === draft.id) ?? NEW_SKILL);
+                }
               }}>취소</button>
               <button type="button" className="button secondary"
                 disabled={!!playing || (!draft.video && !draft.audio) || (!!draft.video && !videoReady)}
@@ -377,14 +455,14 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
                     gesture: draft.gesture || 'fist' });
                 }}><Play size={15} /> 미리보기</button>
               <button className="button primary" type="submit" disabled={busy || !saved || !!conflict || (!!draft.video && !videoReady)}>
-                {draft.id ? '변경 저장' : '스킬 저장'}
+                {draft.id ? '변경 저장' : '스킬 만들기'}
               </button>
             </div>
-            {message && workspace === 'edit' && <p role="status" className="skill-note">{message}</p>}
+            {message && <p role="status" className="skill-note">{message}</p>}
             {(formMessage || loadStatus === 'error') && <p className="skill-message" role="status">{formMessage || (account ? '계정 스킬을 불러오지 못했어요. 서버 연결을 확인해주세요.' : '브라우저에서 스킬 저장 공간을 열 수 없어요.')}</p>}
           </form>
-        </section>
-        <section hidden={desktop && workspace !== 'test'} className="panel skill-camera" aria-labelledby="skill-camera-title">
+        </section>}
+        <section hidden={workspace !== 'test'} className="panel skill-camera" aria-labelledby="skill-camera-title">
           <div className="panel-header"><h2 id="skill-camera-title"><Camera size={19}/> 제스처 테스트</h2><span className="soft-tag">{sideName}</span></div>
           <div className={`camera-frame skill-camera-frame ${live ? 'live' : ''}`}>
             <video ref={preview} autoPlay playsInline muted aria-label="스킬 테스트 카메라"/>
@@ -403,7 +481,6 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
         </section>
       </div>
 
-      {!desktop && library}
     </div>
   );
 }

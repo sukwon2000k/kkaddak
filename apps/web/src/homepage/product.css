@@ -1,0 +1,261 @@
+/* 콘텐츠 기준선을 사이트 전체에서 유지하면서 배너 배경만 브라우저 폭까지 펼칩니다. */
+.product-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #101b40;
+  color: #fff;
+  box-shadow: 0 0 0 100vmax #101b40;
+  clip-path: inset(0 -100vmax);
+}
+.product-hero-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 370px);
+  align-items: center;
+  gap: clamp(26px, 6vw, 86px);
+  padding-block: clamp(42px, 7vw, 104px);
+}
+.product-intro { min-width: 0; }
+.product-intro h1 {
+  margin: 0 0 19px;
+  font-size: clamp(2.5rem, 5vw, 4.8rem);
+  line-height: 1.12;
+  letter-spacing: -.052em;
+}
+.product-intro p {
+  margin: 0 0 20px;
+  max-width: 38ch;
+  color: #e0e7ff;
+  font-size: clamp(1.12rem, 1.5vw, 1.38rem);
+  line-height: 1.65;
+}
+.product-manual-link, .product-help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  color: var(--blue);
+  font-weight: 650;
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+.product-manual-link { min-height: 42px; color: #fff; font-size: 1.07rem; }
+.product-manual-link:hover { color: #afc4ff; }
+.product-help-link:hover { color: #182eab; }
+.product-hero-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -18vw 0 38%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 59% 40%, #2948bca6 0%, transparent 70%);
+}
+.product-hero-art > svg {
+  position: absolute;
+  top: 50%;
+  right: 4%;
+  width: min(68vw, 610px);
+  height: 120%;
+  color: #a6baff;
+  opacity: .5;
+  transform: translateY(-50%) rotate(-20deg);
+}
+.product-hero-art polyline { fill: transparent; stroke: currentColor; stroke-width: 1.2; }
+.product-hero-art circle { fill: #213769; stroke: currentColor; stroke-width: 1.25; }
+.product-hero-art .fingertip { fill: #adbfff; stroke: #adc1ff; }
+
+.product-download-card {
+  position: relative;
+  min-width: 0;
+  padding: clamp(18px, 3vw, 31px);
+  border: 1px solid #d9e2ff;
+  border-radius: 17px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 15px 45px #07133741;
+}
+.product-download-icon {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--blue);
+  background: #edf1ff;
+}
+.product-download-card h2 { margin: 13px 0 5px; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.04em; }
+.product-download-meta { margin: 0 0 16px; color: var(--muted); font-size: 1.04rem; }
+.site-app:not(.desktop-app) .product-download-card .button { width: 100%; min-height: 51px; font-size: 1.15rem; }
+.product-download-card .product-help-link { min-height: 36px; margin-top: 7px; }
+.product-download-status { margin: 9px 0 0; color: var(--muted); }
+
+.product-reasons { padding-block: clamp(36px, 6vw, 78px) clamp(22px, 4vw, 44px); }
+.product-reasons h2, .product-gesture-section h2 {
+  margin: 0;
+  line-height: 1.25;
+  font-size: clamp(1.65rem, 3vw, 2.55rem);
+  letter-spacing: -.045em;
+}
+.product-reasons p, .product-gesture-section p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 1.12rem;
+  line-height: 1.6;
+}
+.product-reasons-list {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: clamp(12px, 3vw, 35px);
+  margin-top: 21px;
+}
+.product-reasons-list article { padding: 17px 0 8px; border-top: 1px solid var(--line); min-width: 0; }
+.product-reasons-list svg { color: var(--blue); }
+.product-reasons-list h3 { margin: 9px 0 0; font-size: 1.24rem; letter-spacing: -.022em; }
+
+.product-gesture-section {
+  display: grid;
+  grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);
+  gap: clamp(16px, 4vw, 42px);
+  align-items: center;
+  padding-block: 23px 40px;
+}
+.product-gesture-choices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 15px; }
+.site-app:not(.desktop-app) .product-gesture-choices .button[aria-pressed='true'] {
+  color: var(--blue);
+  border-color: #a8bafe;
+  background: var(--surface-accent);
+}
+.product-gesture-current {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: clamp(72px, 15vw, 142px) minmax(0,1fr);
+  align-items: center;
+  gap: 13px;
+  color: var(--ink);
+  padding: 13px 17px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.product-gesture-current img { display: block; width: 100%; height: 112px; object-fit: contain; }
+.product-gesture-current strong { font-size: 1.22rem; }
+.product-gesture-current p { margin-top: 3px; }
+
+.web-handbook {
+  display: grid;
+  grid-template-columns: minmax(178px, 220px) minmax(0, 1fr);
+  gap: clamp(16px, 3.2vw, 42px);
+  align-items: start;
+}
+.web-handbook nav { position: sticky; top: 84px; display: grid; gap: 4px; min-width: 0; }
+.web-handbook nav button {
+  display: flex; align-items: center; gap: 8px; padding: 9px 11px;
+  text-align: left; min-height: 43px; border-radius: 8px;
+  background: #fff; color: var(--ink); font-weight: 650;
+}
+.web-handbook nav svg { flex: none; }
+.web-handbook nav button:is([aria-current], :hover) { background: var(--surface-accent); color: var(--blue); }
+.web-handbook .handbook-article {
+  min-width: 0; max-width: 900px;
+  padding: clamp(14px, 3.2vw, 37px); border: 1px solid var(--line); border-radius: 13px;
+  font-size: 1.08rem; line-height: 1.6; color: var(--ink);
+}
+.web-handbook .handbook-article > h2 { margin: 0 0 12px; scroll-margin-top: 125px; font-size: clamp(1.6rem, 3vw, 2.35rem); line-height: 1.24; letter-spacing: -.035em; }
+.web-handbook .handbook-article p { margin: 6px 0 12px; color: var(--muted); }
+.web-handbook .handbook-steps { padding-left: 23px; margin: 18px 0; }
+.web-handbook .handbook-steps li { padding-left: 5px; margin-bottom: 14px; }
+.web-handbook .handbook-steps li::before { content: none; }
+.web-handbook .handbook-steps li::marker { color: var(--blue); font-weight: 750; }
+.web-handbook .handbook-article h3 { margin: 0; font-size: 1.14rem; }
+.web-handbook .handbook-tip { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border-radius: 9px; background: var(--surface-accent); margin: 14px 0; }
+.web-handbook .handbook-tip svg { flex: none; color: var(--blue); }
+.web-handbook .handbook-tip p { margin: 0; }
+.web-handbook .handbook-directions { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.web-handbook :is(.handbook-directions, .handbook-facts) div { padding: 10px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 8px; }
+.web-handbook dt { font-weight: 750; }
+.web-handbook dd { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.web-handbook .handbook-facts { display: grid; gap: 8px; }
+.web-handbook .handbook-gestures { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,195px),1fr)); gap: 8px; margin-top: 9px; }
+.web-handbook .handbook-gestures > section { display: grid; grid-template-columns: 53px minmax(0,1fr); align-items: center; gap: 9px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.web-handbook .handbook-gestures img { display: block; width: 53px; height: 66px; object-fit: contain; }
+.web-handbook .handbook-gestures p { margin: 3px 0 0; }
+.web-handbook .handbook-pagination { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 0; margin-top: 17px; }
+.web-handbook .handbook-pagination button { color: var(--ink); }
+.web-handbook kbd { white-space: normal; }
+
+.site-app:not(.desktop-app) .account-page {
+  padding: clamp(12px, 4vw, 38px) 0;
+}
+.site-app:not(.desktop-app) .account-card {
+  width: min(100%, 440px);
+  padding: clamp(17px, 5vw, 35px);
+  box-shadow: 0 12px 32px #142e6011;
+  border-radius: 14px;
+}
+.site-app:not(.desktop-app) .signup-page .account-card { width: min(100%, 485px); }
+.site-app:not(.desktop-app) .account-card h1 { margin-top: 4px; font-size: clamp(2rem, 4vw, 3rem); }
+.site-app:not(.desktop-app) .account-card > p { font-size: 1.06rem; }
+.site-app:not(.desktop-app) .account-card .account-recovery { justify-content: space-between; }
+.site-app:not(.desktop-app) .account-card .account-recovery button { min-height: 33px; color: var(--blue); font-weight: 650; }
+.site-app:not(.desktop-app) .account-card > .text-button { margin: 12px auto 0; }
+.site-app:not(.desktop-app) .account-card [role='alert'] { color: #972947; background: #fff4f6; border-color: #f0d0dc; }
+
+@media (max-width: 900px) { .web-handbook nav { top: 109px; } }
+@media (max-width: 700px) {
+  .product-hero-inner, .product-gesture-section, .web-handbook { grid-template-columns: minmax(0, 1fr); }
+  .product-hero-inner { padding-block: 32px 34px; }
+  .product-hero-art { inset: 0 -10vw 0 28%; }
+  .product-hero-art > svg { opacity: .27; }
+  .product-download-card { width: min(100%, 440px); }
+  .product-reasons-list { grid-template-columns: minmax(0, 1fr); }
+  .web-handbook nav { position: static; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 5px; border: 1px solid var(--line); border-radius: 10px; }
+  .web-handbook .handbook-directions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* 녹화 화면과 구분되는 예시입니다. 손동작 선택에 맞춰 커서 위치와 메뉴를 보여줍니다. */
+.product-gesture-output {
+  position: relative;
+  grid-column: 1 / -1;
+  isolation: isolate;
+  min-height: 104px;
+  overflow: hidden;
+  border: 1px solid #d2dcef;
+  border-radius: 8px;
+  background: #eff3fb;
+}
+.product-gesture-output > img {
+  position: absolute;
+  inset: 12px auto 12px 16px;
+  width: min(42%, 130px);
+  height: calc(100% - 24px);
+  border-radius: 6px;
+  object-fit: cover;
+  transition: transform .28s ease;
+}
+.product-example-cursor {
+  position: absolute;
+  top: 42%;
+  left: 25%;
+  color: #243fdb;
+  filter: drop-shadow(0 1px 1px white);
+  transition: left .28s ease;
+}
+[data-gesture='palm'] .product-example-cursor { left: 52%; }
+[data-gesture='pinch'] .product-example-cursor { left: 59%; }
+[data-gesture='pinch'] .product-gesture-output img { transform: translateX(45%); }
+.product-example-menu {
+  position: absolute;
+  left: 33%;
+  right: 5px;
+  top: 46%;
+  padding: 5px 6px;
+  border: 1px solid #c8d4f2;
+  border-radius: 6px;
+  background: #fff;
+  color: #27385f;
+  font-size: .93rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-gesture-output > img, .product-example-cursor { transition: none; }
+}
