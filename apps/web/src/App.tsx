@@ -523,11 +523,18 @@ export default function App() {
       // 화면 이동이나 카메라 해제 뒤에는 늦게 돌아온 시작 응답을 무시합니다.
       const attempt = ++startAttempt.current;
       setStarting(true);
-      const armed = await desktop.arm(desktopMode).catch(() => false);
+      const result = await (desktop.macArmResult ? desktop.macArmResult(desktopMode) : desktop.arm(desktopMode)).catch(() => false);
       if (attempt !== startAttempt.current) return;
       setStarting(false);
-      if (!armed) {
-        setNotice(desktop?.platform === 'darwin' ? 'macOS 입력을 시작하지 못했어요. 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 까딱을 허용한 뒤 다시 시도해주세요.' : 'Windows 입력을 시작하지 못했어요. 앱 연결과 비상 정지 단축키를 확인해주세요.');
+      if (result !== true) {
+        const reasons = {
+          shortcut: '비상 정지 단축키 Control + Option + F12를 등록할 수 없어요. 다른 앱의 단축키 설정을 확인해 주세요.',
+          session: '로그인 상태를 확인할 수 없어요. 다시 로그인하거나 게스트로 시작해 주세요.',
+          accessibility: '시스템 설정의 손쉬운 사용에서 까딱을 허용해 주세요.',
+          helper: 'Mac 입력 도구가 응답하지 않아요. 까딱을 응용 프로그램에 옮기고 완전히 종료한 뒤 다시 열어 주세요.',
+        };
+        const detail = typeof result === 'string' ? reasons[result] : '앱 연결과 비상 정지 단축키를 확인해 주세요.';
+        setNotice(`${systemName} 입력을 시작하지 못했어요. ${detail}`);
         return;
       }
     }
@@ -597,6 +604,11 @@ export default function App() {
       {ACCOUNT_ROUTES.includes(nav) && (
         <AccountPage
           key={nav}
+          controlSummary={cloudReady ? {
+            hand: settings.side === 'Right' ? '오른손' : '왼손',
+            holdMs: skillHold,
+            customCount: extras.length,
+          } : syncError === 'load' ? 'error' : 'loading'}
           page={nav === 'account' && !account ? 'login' : nav}
           account={account}
           onAccount={updateAccount}

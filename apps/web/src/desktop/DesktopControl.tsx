@@ -4,6 +4,7 @@ import { controlGestureName, controlPoses, type Settings } from '../../../../pac
 import { BASIC_GESTURE_CARDS } from '../BasicGestureSettings';
 import { HandLandmarks } from './DesktopLoginArt';
 import { asset } from '../SitePages';
+import { useMacPermissions } from './useMacPermissions';
 import type { useVision } from '../useVision';
 
 type Props = {
@@ -69,6 +70,19 @@ export function DesktopControl({
   const live = vision.status === 'ready';
   const connecting = vision.status === 'loading';
   const canStop = running || listening || starting;
+  const { permissions, openSettings, opening, help } = useMacPermissions(vision.status);
+  // 카메라 체험은 손쉬운 사용 승인 전에도 가능하고, 동작 중에는 항상 중지 버튼을 우선한다.
+  const camera = !canStop && !live ? permissions?.camera : undefined;
+  const needControl = !canStop && live && permissions?.accessibility === false;
+  const settingsPanel = camera === 'denied' ? 'camera' : needControl ? 'accessibility' : null;
+  const permissionLabel = camera === 'denied' ? '카메라 허용하러 가기'
+    : camera === 'restricted' ? '카메라 사용이 제한됨'
+    : needControl ? '손쉬운 사용 허용하러 가기'
+    : camera === 'not-determined' ? '카메라 허용하고 연결' : '';
+  const permissionHint = camera === 'denied' ? '카메라 목록에서 까딱을 켜 주세요. 변경이 반영되지 않으면 까딱을 완전히 종료한 뒤 다시 열어 주세요.'
+    : camera === 'restricted' ? '이 Mac의 사용 제한이 카메라 접근을 막고 있어요. 기기 관리자에게 문의해 주세요.'
+    : needControl ? '실제 커서를 움직이려면 손쉬운 사용 목록에서 까딱을 켜 주세요.'
+    : '';
   const step = !live ? 0 : running && !lost ? 3 : !handVisible ? 1 : 2;
   const stages = [
     ['카메라 연결', '카메라 영상을 확인해요.'],
@@ -155,11 +169,13 @@ export function DesktopControl({
               {progress > 0 && <progress aria-label="제스처 유지 진행" max={1} value={progress} />}
             </div>}
             <button type="button" className={`desktop-primary${canStop ? ' stopping' : ''}`}
-              disabled={connecting && !canStop} onClick={() => onAction(deviceId || undefined)}>
+              disabled={!canStop && (connecting || opening || camera === 'restricted')}
+              onClick={() => settingsPanel ? void openSettings(settingsPanel) : onAction(deviceId || undefined)}>
               {canStop ? <Square /> : live ? <Play /> : <Camera />}
-              {canStop ? '제어 중지' : live ? '제어 시작' : connecting ? '카메라 연결 중…' : '카메라 연결'}
+              {canStop ? '제어 중지' : connecting ? '카메라 연결 중…' : permissionLabel || (live ? '제어 시작' : '카메라 연결')}
             </button>
-            {vision.error && <p className="desktop-camera-error" role="alert">{vision.error}</p>}
+            {permissionHint && <p className="desktop-camera-error" role="status">{help || permissionHint}</p>}
+            {vision.error && !permissionHint && <p className="desktop-camera-error" role="alert">{vision.error}</p>}
             {!canStop && notice.includes('입력을 시작하지 못했어요.') && <p role="alert">{notice}</p>}
             <label className="desktop-switch desktop-hide-switch">
               <Monitor size={16} /> 시작하면 창 숨기기

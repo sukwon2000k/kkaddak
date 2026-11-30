@@ -1,4 +1,4 @@
-Unicode true
+﻿Unicode true
 SetCompressor zlib
 Name "KKADDAK"
 !ifndef KKADDAK_OUTPUT
@@ -24,6 +24,14 @@ RequestExecutionLevel user
 
 Section
   SetOutPath "$INSTDIR"
+  ; 이번 리소스에 포함되지 않는 이전 홈페이지 녹화본을 덮어 설치할 때 정리합니다.
+  Delete "$INSTDIR\resources\web\demos\cursor.webm"
+  Delete "$INSTDIR\resources\web\demos\cursor.webp"
+  Delete "$INSTDIR\resources\web\demos\click.webm"
+  Delete "$INSTDIR\resources\web\demos\click.webp"
+  Delete "$INSTDIR\resources\web\demos\skill.webm"
+  Delete "$INSTDIR\resources\web\demos\skill.webp"
+  RMDir "$INSTDIR\resources\web\demos"
   File /r "..\release\win-unpacked\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\KKADDAK" "InstallDir" "$INSTDIR"

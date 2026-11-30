@@ -3,6 +3,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 // 고정된 메시지만 노출합니다. 웹 화면이 Node나 임의 IPC를 호출할 수 없습니다.
 contextBridge.exposeInMainWorld('kkaddakDesktop', {
   platform: process.platform,
+  ...(process.platform === 'darwin' ? {
+    macArmResult: mode => ipcRenderer.invoke('mac:arm-result', mode),
+    macPermissions: () => ipcRenderer.invoke('mac:permissions'),
+    macPermissionSettings: name => ipcRenderer.invoke('mac:permission-settings', name),
+  } : {}),
   google: challenge => ipcRenderer.invoke('account:google', challenge),
   arm: mode => ipcRenderer.invoke('control:arm', mode),
   stop: () => ipcRenderer.send('control:stop'),

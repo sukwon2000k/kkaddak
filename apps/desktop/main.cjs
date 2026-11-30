@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, globalShortcut, ipcMain, session, shell, Tray, Menu, screen, systemPreferences, nativeImage } = require('electron');
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, session, shell, Tray, Menu, screen, powerMonitor, systemPreferences, nativeImage } = require('electron');
 const { spawn } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
@@ -55,10 +55,10 @@ function stop(notify = false) {
 /** OS 입력은 Windows의 고정 보조 프로세스에 넘기고, 준비 확인 전에 제어를 켜지 않습니다. */
 function prepareInput() {
   if (!['win32', 'darwin'].includes(process.platform)) return Promise.resolve(false);
+  if (process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(true)) return Promise.resolve(false);
   if (ready) return ready;
   const options = { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] };
   if (process.platform === 'darwin') {
-    if (!systemPreferences.isTrustedAccessibilityClient(true)) return Promise.resolve(false);
     // 손쉬운 사용을 허용한 뒤에만 서명된 앱 번들 안의 입력 도구를 실행한다.
     helper = spawn(join(process.resourcesPath, 'mac-input'), [], options);
   } else {
@@ -173,6 +173,9 @@ async function startApp() {
     tray.on('click', showWindow);
   }
 
+  if (process.platform === 'darwin') {
+    require('./mac-permissions.cjs').registerMacPermissions({ ipcMain, systemPreferences, shell, allowed });
+  }
   ipcMain.handle('account:google', async (event, challenge) => {
     if (!allowed(event) || typeof challenge !== 'string' || !/^[a-f0-9]{64}$/.test(challenge)) return false;
     const url = new URL('/api/auth/google', apiOrigin);
@@ -180,23 +183,33 @@ async function startApp() {
     await shell.openExternal(url.href);
     return true;
   });
-  ipcMain.handle('control:arm', async (event, mode) => {
-    if (!allowed(event) || !emergency || (mode !== 'guest' && mode !== 'account')) return false;
+  /** 권한과 세션을 검사해 입력을 준비하고 실패한 단계를 화면에 전달한다. */
+  async function startControl(event, mode) {
+    if (!allowed(event) || (mode !== 'guest' && mode !== 'account')) return false;
+    // 첫 실행에서 권한 부족으로 실패한 비상 정지 단축키는 권한 승인 후 다시 등록한다.
+    if (!emergency && process.platform === 'darwin') emergency = registerEmergency();
+    if (!emergency) return 'shortcut';
     const request = ++armRequest;
     try {
       // 게스트는 같은 앱에서 Windows 입력을 직접 준비합니다. 계정 모드만 서버 인증을 확인합니다.
       if (mode === 'account') {
-        const result = await profile.fetch(site.origin + '/api/auth/me', { credentials: 'include' });
-        if (!result.ok || request !== armRequest || !allowed(event)) return false;
+        const result = await profile.fetch(site.origin + '/api/auth/me', { credentials: 'include' }).catch(() => null);
+        if (!result?.ok) return 'session';
+        if (request !== armRequest || !allowed(event)) return false;
       }
-      if (!(await prepareInput()) || request !== armRequest || !allowed(event)) return false;
+      if (process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(false)) return 'accessibility';
+      if (!(await prepareInput())) return 'helper';
+      if (request !== armRequest || !allowed(event)) return false;
       armed = true;
       lastFrame = lastSignal = Date.now();
       inputSuspended = true;
       lastZoom = 0;
       return true;
     } catch { return false; }
-  });
+  }
+  // 구버전 렌더러가 실패 문자열을 성공으로 오인하지 않도록 기존 채널은 boolean을 유지한다.
+  ipcMain.handle('control:arm', async (event, mode) => (await startControl(event, mode)) === true);
+  if (process.platform === 'darwin') ipcMain.handle('mac:arm-result', startControl);
   ipcMain.on('control:stop', event => { if (allowed(event)) stop(); });
   // 네이티브 제목 표시줄의 버튼도 앱의 테마와 맞춥니다.
   ipcMain.on('window:theme', (event, dark) => {
@@ -278,7 +291,8 @@ async function startApp() {
       send(data.command);
     }
   });
-  const emergency = globalShortcut.register('Control+Alt+F12', () => stop(true));
+  const registerEmergency = () => globalShortcut.register('Control+Alt+F12', () => stop(true));
+  let emergency = registerEmergency();
   const watchdog = setInterval(() => {
     if (!armed) return;
     if (Date.now() - lastSignal > 4000) {
@@ -288,7 +302,17 @@ async function startApp() {
       send('release');
     }
   }, 400);
+  // 덮개를 닫거나 화면을 잠그는 순간 드래그를 놓고 진행 중인 시작 요청도 취소한다.
+  const pauseInput = () => stop(true);
+  if (process.platform === 'darwin') {
+    powerMonitor.on('suspend', pauseInput);
+    powerMonitor.on('lock-screen', pauseInput);
+  }
   app.once('before-quit', () => {
+    if (process.platform === 'darwin') {
+      powerMonitor.removeListener('suspend', pauseInput);
+      powerMonitor.removeListener('lock-screen', pauseInput);
+    }
     stop();
     clearInterval(watchdog);
     overlay?.close();

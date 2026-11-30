@@ -1,0 +1,50 @@
+.gesture-preview{width:min(1040px,calc(100% - 32px));margin:clamp(32px,6vw,78px) auto;color:#f5f7ff}
+.gesture-preview header h2{margin:0;color:inherit;font-size:clamp(23px,3.25vw,42px);letter-spacing:-.055em;line-height:1.25;word-break:keep-all}
+.gesture-preview header p,.gesture-preview footer p{color:#b8c8e3;margin:7px 0;line-height:1.55}
+.gp-choices{display:flex;gap:6px;flex-wrap:wrap;margin:21px 0 12px}
+.gp-choices button,.gesture-preview footer button{cursor:pointer;color:#bfcce2;background:#16223b;border:1px solid #354564;border-radius:9px;font:inherit;font-size:14px;padding:8px 14px}
+.gp-choices [aria-pressed=true]{color:#fff;background:#304f98;border-color:#86a9ff}
+.gp-stage{display:grid;grid-template-columns:minmax(0, .77fr) minmax(0,1.23fr);align-items:stretch;border-radius:19px 19px 0 0;background:#13223b;overflow:hidden;border:1px solid #354768}
+.gp-hand{position:relative;min-width:0;aspect-ratio:1;overflow:hidden;background:#b3afa3}
+.gp-hand video{border:0;width:100%;height:100%;object-fit:cover;display:block}
+.gp-hand>span{position:absolute;left:12px;top:12px;background:#132238cc;color:white;padding:4px 9px;display:flex;align-items:center;gap:5px;font-size:12px;border-radius:20px}
+.gp-display{margin:auto;width:90%;height:76%;min-height:0;border:1px solid #425473;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:#12213a;box-shadow:0 15px 38px #07112660}
+.gp-chrome{background:#243249;color:#dae4f5;text-align:center;font-size:clamp(11px,1.2vw,14px);position:relative;padding:8px;font-weight:650}
+.gp-window-lights{position:absolute;left:11px;top:50%;display:flex;gap:4px;transform:translateY(-50%)}.gp-window-lights i{height:6px;width:6px;border-radius:50%;background:#71849f}
+.gp-canvas{position:relative;flex:1;overflow:hidden;background:linear-gradient(152deg,#1e3554,#10213c)}
+.gp-photos{padding:5%;display:grid;align-content:center;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;min-height:100%;box-sizing:border-box}
+.gp-photos>div,.gp-flying{background:#2d425c;border-radius:7px;overflow:hidden;box-shadow:0 2px 8px #0a101e38;border:2px solid transparent}
+.gp-photos .highlight{border-color:#88b0ff}
+.gp-photos img{display:block;aspect-ratio:1.65;width:100%;object-fit:cover}
+.gp-photos b,.gp-detail b{display:block;padding:5px 8px;font-size:clamp(11px,1.4vw,15px);color:white}
+.gp-detail{position:absolute;inset:5%}.gp-detail img{width:100%;height:82%;object-fit:cover;border-radius:7px}
+.gp-pointer{position:absolute;stroke:#152132;filter:drop-shadow(0 2px 3px #0009)}
+.gp-wheel{position:absolute;left:33%;top:50%;transform:translate(-50%,-50%);width:clamp(74px,9vw,116px);aspect-ratio:1;background:#142444e8;border:1px solid #97baff;border-radius:50%;display:grid;grid-template-columns:1fr 1fr;place-items:center;color:#fff;font-size:11px}
+.gp-wheel b,.gp-wheel i:last-child{grid-column:span 2}.gp-wheel i{font-style:normal}.gp-wheel .picked{color:#bcd9ff;background:#334f88;border-radius:4px;padding:1px 4px}
+.gp-drop{position:absolute;right:5%;top:14%;width:42%;height:75%;border:1px dashed #86a5d0;border-radius:10px;display:grid;place-content:end center;justify-items:center;color:#d7e5ff;padding-bottom:4%;box-sizing:border-box;font-size:12px}
+.gp-flying{position:absolute;width:39%;}.gp-flying img{width:100%;display:block;aspect-ratio:1.48;object-fit:cover}.gp-flying svg{position:absolute;bottom:4px;right:4px;color:white;background:#3159a6;border-radius:50%;width:18px}
+.gp-skill-choice{position:absolute;inset:9% 22%;display:grid;align-content:center;justify-items:center;gap:2px;color:#fff}.gp-skill-choice img{width:90%;max-height:100px;object-fit:cover;border-radius:7px}.gp-skill-choice span{font-size:12px;color:#c9d7ee}.gp-skill-choice i{height:3px;background:#6f9bff}
+.gp-prism{position:absolute;width:100%;height:100%;object-fit:cover;opacity:0}.gp-prism.visible{opacity:1}
+.gesture-preview footer{margin:0;width:auto;max-width:none;color:#f5f7ff;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #354768;border-top:0;padding:14px 18px;background:#142139}.gesture-preview footer b{font-size:18px;color:#f5f7ff}.gesture-preview footer p{margin:2px 0;font-size:14px}.gesture-preview footer small{font-size:11px;color:#a0b0cc}.gesture-preview footer button{display:grid;place-items:center;padding:8px;min-height:40px;min-width:40px}
+.gp-progress{height:3px;background:#2e3d55;overflow:hidden}.gp-progress i{display:block;height:100%;background:#719bff;transform-origin:left}
+@media(max-width:600px){.gp-stage{grid-template-columns:38% 62%;min-height:160px}.gp-hand{aspect-ratio:auto}.gp-hand video{object-fit:contain;background:#0e1a2c}.gp-display{height:86%;width:94%}.gp-choices{gap:4px}.gp-choices button{padding:8px;font-size:12px}.gp-chrome{padding:6px}.gp-window-lights{display:none}.gp-photos{gap:5px}.gp-photos b{font-size:10px;padding:3px}.gp-hand>span{top:5px;left:5px;font-size:10px}.gp-skill-choice img{max-height:48px}.gp-drop{font-size:10px}.gp-drop svg{width:18px}.gesture-preview footer{padding:11px}}
+
+/* 포스터와 영상의 원본 크기가 달라도 손 칸과 갤러리는 처음부터 같은 자리를 차지합니다. */
+.gp-stage{width:100%;aspect-ratio:2.6 / 1;grid-template-rows:minmax(0,1fr)}
+.gp-hand{width:100%;height:100%;min-height:0;aspect-ratio:auto}
+.gp-hand video{position:absolute;inset:0}
+.gp-display,.gp-canvas{min-width:0;min-height:0}
+.gp-cursor-card{width:100%;margin:22px 0 10px}
+/* 두 사진의 이름을 먼저 배치하고 남은 높이에 사진을 맞춥니다. */
+:is(.gp-cursor-card,.guide-cursor) .gp-photos{height:100%;grid-template-rows:minmax(0,1fr)}
+:is(.gp-cursor-card,.guide-cursor) .gp-photos>div{display:grid;grid-template-rows:minmax(0,1fr) auto}
+:is(.gp-cursor-card,.guide-cursor) .gp-photos img{height:100%;min-height:0}
+.gp-cursor-card footer{margin:0}
+.gp-cursor-card footer small{display:block}
+.skill-sequence{background:#0e192a;border:1px solid #31415c;border-radius:10px;overflow:hidden;color:#d9e5fa}
+.skill-sequence video{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;display:block}
+.sequence-controls,.sequence-controls>div{display:flex;align-items:center;gap:5px}
+.sequence-controls{justify-content:space-between;padding:8px;background:#142138}
+.sequence-controls button{cursor:pointer;min-height:36px;font-family:inherit;font-size:13px;font-weight:600;line-height:1.3;background:transparent;color:#b4c6e3;border:1px solid transparent;border-radius:7px;padding:6px 10px}
+.sequence-controls [aria-pressed=true]{background:#263e67;color:#f5f7ff;border-color:#45659b}
+.sequence-controls .sequence-play{display:grid;place-items:center;color:#dfebff;border-color:#3b5379}

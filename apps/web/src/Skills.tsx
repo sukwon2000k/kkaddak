@@ -1,3 +1,4 @@
+import { SKILL_CARD_GUIDES } from './skillGestureGuides';
 import { WebFileButton as FileButton, WebSegmentedControl as SegmentedControl, WebSlider as Slider } from './ui/WebUI';
 import { WebButton, WebInput, WebSelect } from './ui/WebUI';
 import { holdLabel } from '../../../packages/core/src/gestureTiming';
@@ -12,6 +13,7 @@ import type { SkillPlayerHandle } from './SkillPlayer';
 import {GesturePicker} from './GesturePicker';
 import {VideoClipEditor} from './VideoClipEditor';
 
+import { loadSkillSample, skillSamples, type SkillSample } from './skillSample';
 import { api } from './accountApi';
 import { loadAccountSkills, saveAccountSkill } from './skillStorage';
 
@@ -37,16 +39,6 @@ type Props = {
 };
 
 const NEW_SKILL: Draft = { name: '', gesture: '', video: null, audio: null, displayMode: 'original', volume: 100 };
-// 스킬에서 이미 지원하던 자세만 카드로 표시하고 기존 제스처 ID를 그대로 저장합니다.
-const SKILL_CARD_GUIDES: Record<SkillPose, {image: string; guide: string}> = {
-  victory: {image: 'spares/A08.webp', guide: '검지와 중지를 벌려 V 모양을 만드세요.'},
-  hook: {image: 'spares/hook.webp', guide: '다른 손가락을 접고 검지만 반쯤 구부리세요.'},
-  point: {image: 'point.png', guide: '검지만 곧게 펴세요.'},
-  fist: {image: 'fist.png', guide: '손가락을 모두 접어 주먹을 쥐세요.'},
-  palm: {image: 'palm.png', guide: '손가락을 펴고 손바닥을 보여주세요.'},
-  pinch: {image: 'pinch.png', guide: '엄지와 검지 끝을 가볍게 맞대세요.'},
-  gojo: {image: 'spares/gojo.webp', guide: '검지와 중지 끝을 교차하고 약지와 새끼손가락을 접으세요.'},
-};
 const SKILL_CARDS = SKILL_POSES.map(id => ({id, name: SKILL_POSE_NAMES[id], ...SKILL_CARD_GUIDES[id]}));
 const FILE_TYPES = {
   video: { accept: '.mp4,.webm,video/mp4,video/webm', extension: /\.(mp4|webm)$/i },
@@ -171,6 +163,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
       return;
     }
     if (kind === 'video') {
+      cancelSample();
       setVideoReady(false);
       setVideoRevision(n => n + 1);
       setDraft(value => ({ ...value, video: file, videoClip: undefined, videoDuration: undefined }));
@@ -194,7 +187,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
   /** 스킬 이름과 제스처는 필수이며 영상과 음향 중 하나 이상을 등록합니다. */
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !saved) return;
+    if (busy || sampleLoading || !saved) return;
     const { name, gesture, video, audio, displayMode } = draft;
     if (!name.trim() || !gesture || (!video && !audio)) {
       setFormMessage('이름과 제스처를 지정하고 영상이나 음향 파일을 추가해주세요.');
@@ -257,6 +250,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
   /** 작업 탭을 바꿀 때 테스트를 멈추고 해당 양식의 영상 길이를 다시 확인합니다. */
   function openWorkspace(next: typeof workspace) {
     if (next === workspace) return;
+    cancelSample();
     if (armed) toggleTest();
     else if (playingRef.current) player.current?.stop();
     setWorkspace(next);
@@ -278,6 +272,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
 
   /** 저장된 항목을 선택할 때만 편집 탭에 값을 불러옵니다. */
   function editSkill(skill: Draft) {
+    cancelSample();
     openWorkspace('edit');
     if (workspace === 'edit' && (editing.id !== skill.id || editing.video !== skill.video)) {
       setVideoReady(false);
@@ -286,6 +281,59 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
     setEditing(skill);
     setFormMessage('');
     setConfirmDelete(null);
+  }
+
+  const [sample, setSample] = useState(skillSamples[0]);
+  const [sampleLoading, setSampleLoading] = useState(false);
+  const [sampleError, setSampleError] = useState('');
+  const sampleRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => sampleRequest.current?.abort(), []);
+
+  /** 작업 대상이 바뀌면 이전 요청의 결과가 새 초안으로 들어가지 않게 합니다. */
+  function cancelSample() {
+    sampleRequest.current?.abort();
+    sampleRequest.current = null;
+    setSampleLoading(false);
+    setSampleError('');
+  }
+
+  /** 목록에서는 새 스킬을 시작하고, 편집기에서는 선택한 영상과 구간만 바꿉니다. */
+  async function useSample(choice: SkillSample, inEditor: boolean) {
+    if (busy || !saved || (!inEditor && creation?.video)) return;
+    cancelSample();
+    const request = new AbortController();
+    sampleRequest.current = request;
+    setSampleLoading(true);
+    try {
+      const video = await loadSkillSample(choice, request.signal);
+      if (request.signal.aborted) return;
+      const media = {video, videoClip: {start: 0, end: choice.duration}, videoDuration: undefined, videoSize: undefined};
+      if (inEditor) {
+        setDraft(value => ({...value, ...media, name: value.name.trim() || choice.name}));
+      } else {
+        const gesture = SKILL_POSES.find(pose => !skills.some(skill => skill.gesture === pose)) ?? '';
+        setCreation(previous => {
+          const value = previous ?? NEW_SKILL;
+          return {...value, ...media, gesture: value.gesture || gesture, name: value.name.trim() || choice.name,
+            displayMode: choice.id === 'prism-pulse' ? value.displayMode : 'fullscreen'};
+        });
+        openWorkspace('create');
+        requestAnimationFrame(() => editorHeading.current?.focus());
+      }
+      setVideoReady(false);
+      setVideoRevision(n => n + 1);
+    } catch {
+      if (!request.signal.aborted) {
+        const error = '기본 영상을 불러오지 못했어요. 다시 선택해주세요.';
+        if (inEditor) setFormMessage(error);
+        else setSampleError(error);
+      }
+    } finally {
+      if (sampleRequest.current === request && !request.signal.aborted) {
+        sampleRequest.current = null;
+        setSampleLoading(false);
+      }
+    }
   }
 
   const library = (
@@ -328,6 +376,23 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
           );
         })}
       </ul>}
+      <div className="kk-skill-sample">
+        <label className="skill-preset-label">기본 영상
+          <WebSelect aria-label="기본 영상 선택" value={sample.id} onChange={event => {
+            cancelSample();
+            setSample(skillSamples.find(item => item.id === event.target.value) ?? skillSamples[0]);
+          }}>
+            {skillSamples.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </WebSelect>
+        </label>
+        <video key={sample.id} controls playsInline preload="none" poster={sample.poster}
+          src={sample.video} aria-label={sample.name + ' 미리보기'}/>
+        <p>{sample.description} · {sample.duration}초</p>
+        <WebButton type="button" className="button secondary" disabled={sampleLoading || busy || !saved || !!creation?.video}
+          onClick={() => void useSample(sample, false)}><Plus size={15}/>{sampleLoading ? '영상 준비 중…' : '이 영상으로 스킬 만들기'}</WebButton>
+        {creation?.video && <small>생성 탭에 영상이 있는 초안이 있어요.</small>}
+        {sampleError && <p role="alert">{sampleError}</p>}
+      </div>
     </section>
   );
 
@@ -403,6 +468,13 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
               </label>
             </>}
             {conflict && <p role="alert" className="skill-conflict">‘{conflict.name}’에 이미 연결된 제스처예요.</p>}
+            <label>기본 영상 불러오기<WebSelect value="" disabled={busy || !saved} onChange={event => {
+              const choice = skillSamples.find(item => item.id === event.target.value);
+              if (choice) { setFormMessage(''); void useSample(choice, true); }
+            }}>
+              <option value="">{sampleLoading ? '영상 준비 중…' : draft.video ? '교체할 영상 선택' : '효과 선택'}</option>
+              {skillSamples.map(item => <option key={item.id} value={item.id}>{item.name} · {item.duration}초</option>)}
+            </WebSelect></label>
             <div className="skill-files">
               {(['video', 'audio'] as const).map(kind => (
                 <div className={`skill-file desktop-media-file ${dropTarget === kind ? 'drag-over' : ''}`} key={kind}
@@ -482,7 +554,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
                   play({ ...draft, id: draft.id ?? 'preview', name: draft.name || '미리보기',
                     gesture: draft.gesture || 'fist' });
                 }}><Play size={15} /> 미리보기</WebButton>
-              <WebButton className="button primary" type="submit" disabled={busy || !saved || !!conflict || (!!draft.video && !videoReady)}>
+              <WebButton className="button primary" type="submit" disabled={busy || sampleLoading || !saved || !!conflict || (!!draft.video && !videoReady)}>
                 {draft.id ? '변경 저장' : '스킬 만들기'}
               </WebButton>
             </div>

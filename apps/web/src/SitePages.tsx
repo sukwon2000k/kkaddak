@@ -1,4 +1,5 @@
 import { WebButton, WebInput } from './ui/WebUI';
+import { ProfilePage, type ControlSummary } from './account/ProfilePage';
 import { CheckedNameField } from './account/CheckedNameField';
 import { DesktopLoginArt } from './desktop/DesktopLoginArt';
 import { ExternalLink, UserRound, Upload } from 'lucide-react';
@@ -18,6 +19,7 @@ export function WindowsMark() {
 }
 
 type AuthProps = {
+  controlSummary: ControlSummary;
   page: string;
   account: Account | null;
   onAccount: (user: Account | null) => void;
@@ -25,7 +27,12 @@ type AuthProps = {
   onGuestStart?: () => void;
 };
 
-export function AccountPage({ page, account, onAccount, open, onGuestStart }: AuthProps) {
+export function AccountPage(props: AuthProps) {
+  if (props.page === 'account' && props.account) return <ProfilePage key={props.account.id} controlSummary={props.controlSummary} account={props.account} onAccount={props.onAccount} open={props.open}/>;
+  return <AuthForm {...props}/>;
+}
+
+function AuthForm({ page, onAccount, open, onGuestStart }: AuthProps) {
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState('');
   const [message, setMessage] = useState('');
@@ -99,11 +106,6 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
           catch { onAccount(user); setSubmitted(true); setMessage('가입했어요. 프로필 사진은 내 계정에서 다시 올려주세요.'); return; }
         }
         onAccount(user); open(desktop ? 'lab' : 'settings');
-      } else if (page === 'account') {
-        if (photo) data.set('avatar', photo);
-        onAccount(await api<Account>('/profile', { method: 'PATCH', body: data }));
-        setPhoto(null);
-        setMessage('프로필을 저장했어요.');
       } else if (page === 'reset') {
         await api('/auth/reset', jsonRequest('POST', { ...fields, token: query.get('token') ?? '' }));
         setSubmitted(true);
@@ -116,15 +118,15 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
     finally { setBusy(false); }
   }
 
-  const login = page === 'login', signup = page === 'signup', profile = page === 'account';
+  const login = page === 'login', signup = page === 'signup';
   const title = ({login: '로그인', signup: '회원가입', 'find-id': '아이디 찾기', 'find-password': '비밀번호 찾기', reset: '새 비밀번호 설정', account: '내 계정'} as Record<string, string>)[page];
   const guestEntry = Boolean(desktop && login && onGuestStart);
-  const avatarField = (signup || profile) && (
+  const avatarField = signup && (
     <div className="avatar-field">
       <span>프로필 사진 미리보기 <small>(선택)</small></span>
       <div className="avatar-preview">
-        {photoUrl || account?.avatar_id
-          ? <img alt="선택한 프로필 사진" src={photoUrl || `/api/media/${account?.avatar_id}`} />
+        {photoUrl
+          ? <img alt="선택한 프로필 사진" src={photoUrl} />
           : <UserRound size={38} role="img" aria-label="기본 프로필 이미지" />}
       </div>
       <label className="avatar-select">
@@ -143,7 +145,7 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
     </div>
   );
 
-  return <section className={`account-page ${profile ? 'profile-page' : ''} ${signup ? 'signup-page' : ''} ${guestEntry ? 'desktop-sign-in' : ''}`} aria-labelledby="account-title">
+  return <section className={`account-page ${signup ? 'signup-page' : ''} ${guestEntry ? 'desktop-sign-in' : ''}`} aria-labelledby="account-title">
     {guestEntry && <DesktopLoginArt />}
     <div className="account-card">
       {!desktop && <img className="account-brand" src={asset('brand/kkaddak-desktop-logo.png')} alt="까딱 KKADDAK"/>}
@@ -151,20 +153,16 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
       {login && <p>까딱 계정으로 로그인하고 내 설정을 불러오세요.</p>}
       {signup && <p>제스처 설정과 스킬을 계정에 저장해요.</p>}
       {page.startsWith('find-') && <p>가입할 때 사용한 이메일을 입력하세요. {page === 'find-id' ? '아이디 안내' : '비밀번호 재설정 링크'}를 보내드려요.</p>}
-      {profile && account && <dl className="profile-identity">
-        <div><dt>아이디</dt><dd>{account.username}</dd></div>
-        <div><dt>이메일</dt><dd>{account.email}</dd></div>
-      </dl>}
       {!submitted && !missingToken && <form onSubmit={submit}>
-        {(desktop || profile) && avatarField}
+        {desktop && avatarField}
         {login && <label>아이디<WebInput name="username" autoComplete="username" required maxLength={40} placeholder="아이디 입력"/></label>}
         {signup && <CheckedNameField field="username"/>}
         {(signup || page.startsWith('find-')) && <label>이메일<WebInput name="email" type="email" autoComplete="email" required maxLength={254} placeholder="name@example.com"/></label>}
         {(login || signup || page === 'reset') && <label>비밀번호<WebInput name="password" type="password" minLength={login ? 1 : 8} maxLength={128} autoComplete={login ? 'current-password' : 'new-password'} required placeholder={login ? '비밀번호 입력' : '8자 이상'}/></label>}
-        {(signup || profile) && <CheckedNameField field="nickname" currentNickname={profile ? account?.nickname : undefined}/>}
-        {!desktop && !profile && avatarField}
+        {signup && <CheckedNameField field="nickname"/>}
+        {!desktop && avatarField}
         {login && <div className="account-recovery"><WebButton type="button" onClick={() => open('find-id')}>아이디 찾기</WebButton><WebButton type="button" onClick={() => open('find-password')}>비밀번호 찾기</WebButton></div>}
-        <WebButton type="submit" className="button primary" disabled={busy || (page.startsWith('find-') && !options.mail)}>{busy ? '처리 중…' : profile ? '프로필 저장' : page.startsWith('find-') ? '이메일 보내기' : title}</WebButton>
+        <WebButton type="submit" className="button primary" disabled={busy || (page.startsWith('find-') && !options.mail)}>{busy ? '처리 중…' : page.startsWith('find-') ? '이메일 보내기' : title}</WebButton>
       </form>}
       {submitted && signup && <WebButton className="button primary" onClick={() => open('account')}>내 프로필 열기</WebButton>}
       {missingToken && <div className="account-notice">
@@ -190,11 +188,7 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
         {options.google && !desktop && <a className="button secondary" href="/api/auth/google"><b className="google-g">G</b> Google로 계속하기 <ExternalLink size={14}/></a>}
         <WebButton className="text-button" onClick={() => open(login ? 'signup' : 'login')}>{login ? '계정이 없나요? 회원가입' : '이미 가입했나요? 로그인'}</WebButton>
       </div>}
-      {!login && !signup && !profile && <WebButton className="text-button" onClick={() => open('login')}>로그인으로 돌아가기</WebButton>}
-      {profile && <WebButton className="text-button" onClick={async () => {
-        try { await api('/auth/logout', {method: 'POST'}); onAccount(null); open(desktop ? 'login' : 'home'); }
-        catch { setFailed(true); setMessage('로그아웃하지 못했어요. 다시 시도해주세요.'); }
-      }}>로그아웃</WebButton>}
+      {!login && !signup && <WebButton className="text-button" onClick={() => open('login')}>로그인으로 돌아가기</WebButton>}
     </div>
   </section>;
 }

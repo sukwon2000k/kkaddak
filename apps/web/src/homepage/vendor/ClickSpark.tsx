@@ -325,7 +325,8 @@ const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(
       const frame = (now: number) => {
         raf = 0;
         for (const burst of [...bursts]) {
-          const elapsed = now - burst.start;
+          // 프레임 시각이 클릭 시각보다 조금 앞서도 원의 반지름은 음수가 되지 않게 합니다.
+          const elapsed = Math.max(0, now - burst.start);
           const ctx = burst.ctx;
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, burst.canvas.width, burst.canvas.height);

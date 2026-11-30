@@ -39,6 +39,13 @@ export function useVision(onHands: (hands: Hand[], at: number) => void, onStop: 
       local = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' }) }, audio: false });
       if (generation.current !== id) { local.getTracks().forEach(t => t.stop()); return; }
       stream.current = local;
+      // 초기화 중에 외장 카메라가 분리돼도 연결 중 상태로 남지 않게 한다.
+      const [track] = local.getVideoTracks();
+      if (!track || track.readyState === 'ended') throw Error('카메라 연결이 끊겼어요. 카메라를 다시 선택해 주세요.');
+      track.onended = () => {
+        if (generation.current !== id) return;
+        disconnect(); setStatus('error'); setError('카메라 연결이 끊겼어요. 다시 연결해주세요.');
+      };
       if (!video.current) throw Error('카메라 화면을 준비하지 못했어요.');
       video.current.srcObject = local; await video.current.play();
       if (generation.current !== id) return;
@@ -109,13 +116,16 @@ export function useVision(onHands: (hands: Hand[], at: number) => void, onStop: 
         if (data.type==='result') accept(data);
       };
       w.postMessage({ type:'init',wasm,model:modelUrl });
-      local.getVideoTracks()[0].onended = () => fail('카메라 연결이 끊겼어요. 다시 연결해주세요.');
     } catch (e) {
       local?.getTracks().forEach(t => t.stop());
       if (generation.current!==id) return;
       disconnect(); setStatus('error');
       const name = e instanceof DOMException ? e.name : '';
-      setError(name==='NotAllowedError'?'카메라 권한이 거부됐어요. 주소창의 사이트 권한에서 카메라를 허용한 뒤 다시 연결해주세요.':name==='NotFoundError'?'사용할 카메라를 찾지 못했어요. 웹캠 연결을 확인해주세요.':name==='NotReadableError'?'다른 프로그램이 카메라를 사용 중일 수 있어요. 카메라를 사용하는 앱을 닫고 다시 연결해주세요.':String(e));
+      const mac = window.kkaddakDesktop?.platform === 'darwin';
+      const permissionHint = mac
+        ? '시스템 설정 → 개인정보 보호 및 보안 → 카메라에서 까딱을 허용해 주세요.'
+        : '카메라 권한이 거부됐어요. 주소창의 사이트 권한에서 카메라를 허용한 뒤 다시 연결해주세요.';
+      setError(name==='NotAllowedError'?permissionHint:name==='OverconstrainedError'&&deviceId?'선택한 카메라를 사용할 수 없어요. 시스템 기본 카메라를 선택하고 다시 연결해 주세요.':name==='NotFoundError'?'사용할 카메라를 찾지 못했어요. 웹캠 연결을 확인해주세요.':name==='NotReadableError'?'다른 프로그램이 카메라를 사용 중일 수 있어요. 카메라를 사용하는 앱을 닫고 다시 연결해주세요.':String(e));
     }
   }, [disconnect]);
   useEffect(() => () => { generation.current++; cancelFrame(raf.current); worker.current?.terminate(); mainModel.current?.close(); mainModel.current=null;stream.current?.getTracks().forEach(t => {t.onended=null;t.stop();}); }, []);

@@ -1203,3 +1203,24 @@
     transition: none !important;
   }
 }
+
+/* 원본 시연과 설명을 한 프레임으로 묶고, 작은 화면에서는 선택 버튼을 아래로 보낸다. */
+
+/* 소개와 설치 영역을 나란히 배치하고, 좁은 화면에서는 보조 링크 두 개를 같은 줄에 유지합니다. */
+.cy-home .compact-hero{padding:clamp(36px,6vw,84px) clamp(0px,2vw,30px);text-align:left}
+.hero-columns{max-width:1120px;margin:auto;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(305px,.83fr);align-items:center;gap:clamp(32px,6vw,100px)}
+.compact-hero .cy-eyebrow{padding:0;background:transparent;border:0;color:#a8bfe6}
+.compact-hero h1{font-size:clamp(46px,5.2vw,78px);margin:14px 0 0;line-height:1.13;word-break:keep-all}
+.compact-hero .cy-hero-description{font-size:clamp(15px,1.4vw,19px);margin:18px 0 0!important;padding:0;line-height:1.65}
+.compact-hero .cy-explore-link{margin:15px 0 0;flex-direction:row;color:#bcd1fb;min-height:38px}
+.hero-install{min-width:0;padding:clamp(17px,2.5vw,30px);border:1px solid #5577ae7d;border-radius:19px;color:#edf4ff;background:linear-gradient(145deg,#172d51ee,#101b30ef);box-shadow:0 18px 48px #07102154}
+.hero-install-title{display:flex;align-items:center;gap:10px;color:#a9c5ff}
+.hero-install-title h2{margin:0;font-size:clamp(20px,2vw,26px);line-height:1.2;letter-spacing:-.04em;color:#f2f6ff}
+.hero-install>p{font-size:13px;color:#c1cfe6;margin:7px 0 16px}
+.hero-install .cy-hero-download{display:flex;width:100%;min-height:47px}
+.hero-install>div:has(.cy-hero-download),.hero-install>div:has(.cy-hero-download)>div{display:block!important;width:100%}
+.compact-hero .hero-install .mac-downloads{justify-content:center;margin:9px 0 0}
+.hero-quick-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px;padding-top:12px;border-top:1px solid #58749c5e}
+.hero-quick-links>button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;border:0;background:transparent;color:#d8e6ff;padding:3px 2px;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap}
+.hero-quick-links>button+button{border-left:1px solid #58749c5e;border-radius:0}.hero-quick-links>button:hover{color:white;text-decoration:underline}
+@media(max-width:760px){.cy-home .compact-hero{padding:32px 0 14px}.hero-columns{grid-template-columns:1fr;gap:17px;max-width:530px}.compact-hero h1{font-size:clamp(39px,8vw,55px)}.compact-hero .cy-hero-description{margin-top:12px!important}.compact-hero .cy-explore-link{margin-top:5px}.hero-install{border-radius:13px}.hero-quick-links{margin-top:12px;padding-top:6px}}

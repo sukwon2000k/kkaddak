@@ -1,287 +1,101 @@
-import { useRef, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from "motion/react";
-import {
-  Check,
-  Hand,
-  Layers,
-  Monitor,
-  MousePointer2,
-  Move,
-  Settings2,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
-import SpotlightCard from "../vendor/SpotlightCard";
-import { Reveal } from "./HomePresentation";
+import { useEffect, useRef, useState } from 'react';
+import { Check, FolderHeart, Hand, MousePointer2, Pause, Play } from 'lucide-react';
+import { usePreviewPlayback } from './usePreviewPlayback';
+import './gesture-preview.css';
 
-const modes = [
-  {
-    name: "커서 이동",
-    pose: "손바닥 펴기",
-    image: "palm.png",
-    icon: Hand,
-    tip: "화면 안에서 마우스를 움직여보세요. 커서가 부드럽게 따라와요.",
-  },
-  {
-    name: "클릭 목록",
-    pose: "주먹으로 정지 후 검지만 펴기",
-    image: "point.png",
-    icon: MousePointer2,
-    tip: "목록 열기를 누르고 원형 메뉴에서 클릭 종류를 골라보세요.",
-  },
-  {
-    name: "드래그",
-    pose: "엄지·검지 집기",
-    image: "pinch.png",
-    icon: Move,
-    tip: "작은 창을 잡아서 옮겨보세요. 실제 조작에서는 손가락을 집고 움직여요.",
-  },
+const scenes = [
+  {id:'move', name:'커서 이동', hint:'손바닥을 펴서 오른쪽으로 움직이고, 사진 위에서 주먹을 쥐어 멈춰요.'},
+  {id:'click', name:'클릭 목록', hint:'주먹에서 검지만 펴면 목록이 열려요. 손을 위로 움직여 일반 클릭을 골라요.'},
+  {id:'drag', name:'드래그', hint:'사진 위에서 엄지와 검지를 집어 옮기고, 보관함 위에서 손을 펴요.'},
+  {id:'scroll', name:'스크롤', hint:'검지와 중지를 붙여 손끝을 위로 향하면 갤러리의 앞쪽 사진으로 올라가요.'},
+  {id:'skill', name:'스킬 발동', hint:'합장으로 목록을 열고 두 손을 떼요. 이 예시에서는 등록한 주먹 자세로 SF 홀로그램을 실행해요.'},
 ] as const;
+type Scene = (typeof scenes)[number]['id'];
+const pictures = [['mountain','설악산 풍경'],['coast','동해 바다'],['forest','숲속 산책로'],['field','봄날의 들판'],['lake','호수 풍경'],['waves','해변의 파도']] as const;
+const base = import.meta.env.BASE_URL;
+const photo = (id:string) => base+'practice/'+id+'.webp';
+function ramp(t:number, start:number, end:number) {
+  const x=Math.min(1,Math.max(0,(t-start)/(end-start)));
+  return x*x*(3-2*x);
+}
 
-/** 마우스로 조작하는 설명 전용 데모입니다. OS 입력이나 카메라 추론을 실행하지 않습니다. */
-export function ControlPreview() {
-  const [mode, setMode] = useState(0);
-  const [menu, setMenu] = useState(false);
-  const [result, setResult] = useState("화면 안에서 움직여보세요");
-  const [selected, setSelected] = useState("");
-  const stage = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(50);
-  const y = useMotionValue(48);
-  const reduce = useReducedMotion();
-  const springX = useSpring(x, { stiffness: 160, damping: 25 });
-  const springY = useSpring(y, { stiffness: 160, damping: 25 });
-  const left = useTransform(reduce ? x : springX, (value) => `${value}%`);
-  const top = useTransform(reduce ? y : springY, (value) => `${value}%`);
-  const current = modes[mode];
-  const choose = (name: string) => {
-    setSelected(name);
-    setResult(`${name} 선택 완료`);
-    setMenu(false);
-  };
-  return (
-    <Reveal className="cy-preview-wrap">
-      <SpotlightCard
-        className="cy-preview"
-        spotlightColor="#5c8efe"
-        intensity={0.1}
-        ambient={false}
-      >
-        <div className="cy-preview-toolbar">
-          <span className="cy-window-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>까딱 인터랙티브 미리보기</span>
-          <span className="cy-preview-label">
-            마우스로 체험하는 설명용 데모
-          </span>
+/** 손 영상의 실제 재생 시각에 맞춰 갤러리에서 일어나는 결과를 그립니다. */
+function ScreenResult({id, t, active}: {id:Scene; t:number; active:boolean}) {
+  const motion = id==='drag' ? ramp(t,.26,.72) : ramp(t,.12,.66);
+  const x = id==='move' ? 16+52*motion : id==='drag' ? 23+51*motion : 33;
+  const y = id==='drag' ? 53+8*motion : id==='move' ? 77-29*motion : 50;
+  const opened = id==='click' && t>=.7;
+  const menu = id==='click' && t>.3 && !opened;
+  const landed = id==='drag' && t>=.79;
+  const skillVideo=useRef<HTMLVideoElement>(null);
+  const menuOpened=t>=.24;
+  const showEffect=id==='skill' && t>=.69;
+  useEffect(()=>{
+    const el=skillVideo.current;
+    if (!el) return;
+    if (!showEffect) { el.pause(); el.currentTime=0; }
+    else if (active) void el.play().catch(()=>{});
+    else el.pause();
+  },[active,showEffect]);
+  return <div className="gp-display" aria-hidden="true">
+    <div className="gp-chrome"><span className="gp-window-lights"><i/><i/><i/></span>{id==='skill'?'내 스킬':'사진 갤러리'}</div>
+    <div className="gp-canvas">
+      {id==='skill' ? <>
+        <div className="gp-skill-choice">
+          {menuOpened ? <><img src={base+'skills/hud.webp'} alt=""/><b>SF 홀로그램</b><span>{t<.54?'두 손을 떼세요':'등록한 손짓 · 주먹'}</span></> : <><Hand size={26}/><b>합장으로 목록 열기</b></>}
+          <i style={{width:(100*(menuOpened?ramp(t,.54,.69):ramp(t,.10,.24)))+'%'}}/>
         </div>
-        <div className="cy-demo-layout">
-          <div
-            className="cy-demo-stage"
-            ref={stage}
-            onPointerMove={(event) => {
-              if (mode !== 0 || event.pointerType === "touch") return;
-              const rect = event.currentTarget.getBoundingClientRect();
-              x.set(
-                Math.max(
-                  5,
-                  Math.min(
-                    94,
-                    ((event.clientX - rect.left) / rect.width) * 100,
-                  ),
-                ),
-              );
-              y.set(
-                Math.max(
-                  10,
-                  Math.min(
-                    90,
-                    ((event.clientY - rect.top) / rect.height) * 100,
-                  ),
-                ),
-              );
-            }}
-          >
-            <div className="cy-demo-wallpaper" aria-hidden="true">
-              <div />
-              <div />
-            </div>
-            <div className="cy-desktop-tag">
-              <Monitor size={15} /> WINDOWS CONTROL
-            </div>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={mode}
-                className="cy-demo-content"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                {mode === 0 && (
-                  <div className="cy-demo-greeting">
-                    <span>손이 가는 대로.</span>
-                    <strong>화면도, 자연스럽게.</strong>
-                    <p>마우스를 움직여 반응을 확인하세요.</p>
-                  </div>
-                )}
-                {mode === 1 && (
-                  <div className="cy-click-demo">
-                    {menu ? (
-                      <div
-                        className="cy-demo-wheel"
-                        aria-label="클릭 종류 선택"
-                      >
-                        {["일반 클릭", "우클릭", "더블클릭", "취소"].map(
-                          (name, index) => (
-                            <button
-                              type="button"
-                              key={name}
-                              className={`cy-wheel-item cy-wheel-${index}`}
-                              onClick={() =>
-                                name === "취소" ? setMenu(false) : choose(name)
-                              }
-                            >
-                              {name}
-                            </button>
-                          ),
-                        )}
-                        <MousePointer2 className="cy-wheel-center" size={24} />
-                      </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="cy-open-wheel"
-                          onClick={() => setMenu(true)}
-                        >
-                          <MousePointer2 size={24} />
-                          <span>클릭 목록 열기</span>
-                          <small>눌러서 메뉴를 확인하세요</small>
-                        </button>
-                        <p role="status">
-                          {selected
-                            ? `${selected}을 선택했어요`
-                            : "커서를 멈춘 위치에서 선택해요"}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                )}
-                {mode === 2 && (
-                  <motion.div
-                    className="cy-draggable"
-                    drag
-                    dragConstraints={stage}
-                    dragElastic={0.08}
-                    dragMomentum={false}
-                    onDragStart={() => setResult("드래그 중")}
-                    onDragEnd={() => setResult("원하는 위치에 놓았어요")}
-                    tabIndex={0}
-                    role="group"
-                    aria-label="마우스로 드래그할 수 있는 예시 창"
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ")
-                        setResult("마우스로 창을 잡아 옮기는 설명용 데모예요");
-                    }}
-                  >
-                    <div className="cy-draggable-title">
-                      <span className="cy-window-dots">
-                        <i />
-                        <i />
-                        <i />
-                      </span>
-                      <Move size={15} />
-                    </div>
-                    <div>
-                      <Layers size={30} />
-                      <strong>잡아서 옮겨보세요</strong>
-                      <p>집으면 드래그, 펼치면 놓기</p>
-                    </div>
-                  </motion.div>
-                )}
-              </motion.div>
-            </AnimatePresence>
-            {mode === 0 && (
-              <motion.div
-                className="cy-demo-cursor"
-                style={{ left, top }}
-                aria-hidden="true"
-              >
-                <MousePointer2 size={29} fill="currentColor" />
-                <span>내 손의 움직임</span>
-              </motion.div>
-            )}
-            <div className="cy-demo-taskbar" aria-hidden="true">
-              <span />
-              <Monitor size={18} />
-              <Layers size={18} />
-              <Settings2 size={18} />
-              <Sparkles size={18} />
-            </div>
-          </div>
-          <aside className="cy-demo-sidebar">
-            <span className="cy-kicker">TRY THE MOVEMENT</span>
-            <h2>손짓이 조작이 되는 순간.</h2>
-            <div
-              role="tablist"
-              aria-label="조작 미리보기"
-              className="cy-demo-tabs"
-            >
-              {modes.map(({ name, icon: Icon }, index) => (
-                <button
-                  key={name}
-                  role="tab"
-                  id={`cy-tab-${index}`}
-                  aria-controls="cy-demo-panel"
-                  aria-selected={mode === index}
-                  type="button"
-                  onClick={() => {
-                    setMode(index);
-                    setMenu(false);
-                    setSelected("");
-                    setResult("동작을 선택했어요");
-                  }}
-                >
-                  <Icon size={18} />
-                  <span>{name}</span>
-                  {mode === index && <motion.i layoutId="cy-tab-active" />}
-                </button>
-              ))}
-            </div>
-            <div
-              className="cy-demo-pose"
-              id="cy-demo-panel"
-              role="tabpanel"
-              aria-labelledby={`cy-tab-${mode}`}
-            >
-              <img src={`/gestures/${current.image}`} alt={current.pose} />
-              <div>
-                <small>기본 손동작</small>
-                <strong>{current.pose}</strong>
-              </div>
-            </div>
-            <p className="cy-demo-tip">{current.tip}</p>
-            <p className="cy-demo-status" role="status">
-              <Check size={14} />
-              {result}
-            </p>
-          </aside>
-        </div>
-      </SpotlightCard>
-      <p className="cy-preview-footnote">
-        <ShieldCheck size={14} /> 이 미리보기는 카메라를 사용하지 않아요. 실제
-        손 인식은 웹 체험에서 확인하세요.
-      </p>
-    </Reveal>
-  );
+        <video className={showEffect?'gp-prism visible':'gp-prism'} ref={skillVideo} src={base+'skills/hud.webm'} muted playsInline preload="metadata" />
+      </> : opened ? <div className="gp-detail"><img src={photo('mountain')} alt=""/><b>설악산 풍경</b></div>
+      : id==='drag' ? <>
+        <div className="gp-drop"><FolderHeart size={30}/><b>{landed?'사진 1장 저장됨':'사진 보관함'}</b></div>
+        <div className="gp-flying" style={{left:(7+49*motion)+'%',top:(16+13*motion)+'%',transform:'scale('+(1-.31*motion)+') rotate('+(-4*Math.sin(motion*Math.PI))+'deg)'}}><img src={photo('mountain')} alt=""/>{landed&&<Check/>}</div>
+      </> : <div className="gp-photos" style={{transform:'translateY(-'+(id==='scroll'?37*(1-ramp(t,.12,.8)):0)+'%)'}}>
+        {(id==='scroll'?pictures:pictures.slice(0,2)).map(([key,title],index)=><div key={key} className={id==='move'&&index===1&&t>.64?'highlight':''}><img src={photo(key)} alt=""/><b>{title}</b></div>)}
+      </div>}
+      {id!=='skill'&&id!=='scroll'&&<MousePointer2 className="gp-pointer" style={{left:x+'%',top:y+'%'}} size={25} fill="white"/>}
+      {menu&&<div className="gp-wheel"><b className={t>.54?'picked':''}>클릭</b><i>우클릭</i><i>더블</i><i>취소</i></div>}
+    </div>
+  </div>;
+}
+
+/** 보이는 동안만 무음으로 재생하며, 탭 전환과 일시정지 뒤에도 손 영상과 결과를 같은 시점에 맞춥니다. */
+export function ControlPreview({layout="gallery"}:{layout?:"gallery"|"guide"|"card"}) {
+  const [index,setIndex]=useState(0);
+  const [t,setTime]=useState(0);
+  // 카드와 가이드 2장은 같은 커서 이동 장면을 반복하고, 갤러리만 다음 동작으로 넘어갑니다.
+  const embedded=layout!=="gallery";
+  const scene=scenes[embedded ? 0 : index];
+  const media=scene.id==='skill'?'skill-prayer':scene.id;
+  const {video:clip, active, setPlaying}=usePreviewPlayback(media);
+  useEffect(()=>{
+    if (!active) return;
+    let frame=0;
+    function tick() {
+      const el=clip.current;
+      if(el && el.duration>0) setTime(el.currentTime/el.duration);
+      frame=requestAnimationFrame(tick);
+    }
+    tick();
+    return ()=>cancelAnimationFrame(frame);
+  },[active,media,clip]);
+  function select(i:number) {
+    if(i===index) return;
+    setTime(0);setIndex(i);
+  }
+  return <section className={layout==='guide'?'gesture-preview guide-cursor':layout==='card'?'gesture-preview gp-cursor-card':'gesture-preview'} aria-label={embedded?'커서 이동 미리보기':undefined} aria-labelledby={embedded?undefined:'gp-title'}>
+    {!embedded&&<><header><div><h2 id="gp-title">손이 움직이면 화면은 어떻게 반응할까?</h2><p>손 모양과 화면의 변화를 나란히 살펴보세요.</p></div></header>
+    <div className="gp-choices" role="group" aria-label="미리보기 동작">{scenes.map((item,i)=>
+      <button type="button" key={item.id} aria-pressed={index===i} onClick={()=>select(i)}>{item.name}</button>)}</div></>}
+    <div className="gp-stage">
+      <div className="gp-hand"><video key={scene.id} ref={clip} muted playsInline preload="none"
+        poster={base+'gesture-preview/'+media+'.webp'} src={base+'gesture-preview/'+media+'.webm'}
+        aria-label={scene.name+' 실사풍 손동작'} loop={embedded} onEnded={()=>{if(!embedded) select((index+1)%scenes.length);}}/>
+        <span><Hand size={14}/>손동작</span></div>
+      <ScreenResult key={scene.id} id={scene.id} t={t} active={active}/>
+    </div>
+    <footer><div><b>{scene.name}</b>{!embedded&&<p>{scene.hint}</p>}<small>AI로 재현한 손동작 예시</small></div>
+      <button type="button" onClick={()=>setPlaying(!active)} aria-label={active?'미리보기 일시정지':'미리보기 재생'}>{active?<Pause size={18}/>:<Play size={18}/>}</button></footer>
+    <div className="gp-progress" aria-hidden="true"><i style={{transform:'scaleX('+t+')'}}/></div>
+  </section>;
 }

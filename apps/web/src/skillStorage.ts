@@ -82,6 +82,13 @@ type ServerSkill = Omit<Skill, 'video' | 'audio' | 'videoClip'> & {
   videoId: string | null; audioId: string | null; videoName: string | null; audioName: string | null; videoClip: VideoClip | null;
 };
 
+export type SkillSummary = Pick<ServerSkill, 'id' | 'name' | 'gesture' | 'videoId' | 'audioId'>;
+
+/** 내 정보에서는 미디어 파일을 다운로드하지 않고 계정에 등록된 목록만 읽는다. */
+export function listAccountSkills(signal?: AbortSignal) {
+  return api<ServerSkill[]>('/skills', {signal});
+}
+
 const storedMedia = new WeakMap<File, string>();
 
 async function downloadMedia(id: string | null, name: string | null): Promise<File | null> {
@@ -96,7 +103,7 @@ async function downloadMedia(id: string | null, name: string | null): Promise<Fi
 
 /** 재생기는 기존 File 인터페이스를 사용합니다. 이미 내려받은 파일은 다시 내려받지 않습니다. */
 export async function loadAccountSkills(previous: Skill[] = []): Promise<Skill[]> {
-  const rows = await api<ServerSkill[]>('/skills');
+  const rows = await listAccountSkills();
   const existing = new Map(previous.flatMap(skill => [skill.video, skill.audio]).flatMap(file => {
     const id = file && storedMedia.get(file);
     return id && file ? [[id, file] as const] : [];

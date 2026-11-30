@@ -1,3 +1,4 @@
+import { ScreenTour } from '../homepage/ScreenTour';
 import { WebButton } from '../ui/WebUI';
 import { useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Camera, CircleAlert, FolderDown, Hand, MonitorPlay, MousePointer2, Settings2, Sparkles } from 'lucide-react';
@@ -49,6 +50,7 @@ export function Handbook({ openControl, openSkills, openSettings, web, openDownl
       </WebButton>)}
     </nav>
     <article className="handbook-article" aria-labelledby="desktop-handbook-title">
+      <ScreenTour page="guide" desktop={!web}/>
       <h2 id="desktop-handbook-title" ref={title} tabIndex={-1}>{topics[index].label}</h2>
       {topic === 'start' && <>
         <p className="handbook-intro">{web

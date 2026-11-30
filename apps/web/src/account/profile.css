@@ -30,3 +30,61 @@
 .site-app .account-name-field small { color: var(--desktop-muted, var(--muted)); }
 .site-app .account-name-field [data-state="available"] { color: var(--link, #345cca); }
 .site-app .account-name-field [data-state="taken"], .site-app .account-name-field [data-state="error"] { color: var(--warning-text, #c54d68); }
+
+/* 계정의 조작 환경과 스킬을 같은 화면에서 읽고, 편집은 요청할 때만 펼친다. */
+.kk-profile {
+  --pf-bg: var(--desktop-panel,var(--surface,#132039));
+  --pf-ink: var(--desktop-ink,var(--ink,#eef4ff)); --pf-muted: var(--desktop-muted,var(--muted,#b5c3dc));
+  --pf-line: var(--desktop-line,var(--line,#354766));
+  width: min(1024px,100%); box-sizing: border-box; margin: clamp(15px,4vw,46px) auto;
+  padding: 0 clamp(10px,2.5vw,24px); color:var(--pf-ink);
+}
+.kk-profile .kk-profile-cover { position:relative;isolation:isolate;overflow:hidden;border:1px solid #3c547e;
+  display:grid;justify-items:start;gap:12px;padding:24px clamp(20px,4vw,40px);border-radius:18px;
+  background:radial-gradient(ellipse at 78% 100%,#223e78,transparent 65%),linear-gradient(105deg,#142341,#192f53);color:white }
+.kk-profile-cover::before,.kk-profile-cover::after { content:"";position:absolute;z-index:-1;inset:auto -8% -88% auto;width:63%;height:180%;transform:rotate(-30deg);
+  border:1px solid #85bbff35;border-radius:50%;box-shadow:0 0 0 14px #88aaff06,0 0 0 15px #829fff30,0 0 0 34px #83aaff06,0 0 0 35px #829fff24,0 0 0 63px #709fff06,0 0 0 64px #809fff20 }
+.kk-profile-cover::after {width:43%;right:-5%;bottom:-120%}
+.kk-profile-avatar {width:84px;height:84px;overflow:hidden;border-radius:50%;display:grid;place-items:center;color:#d7e6ff;background:#243e68;border:2px solid #98b8ed}
+.kk-profile-avatar img {width:100%;height:100%;object-fit:cover}
+.kk-profile-identity span,.kk-profile-identity p {font-size:13px;color:#c1d3f1;margin:0}
+.kk-profile-identity h1 {color:white;margin:1px 0;font-size:clamp(26px,4vw,36px);line-height:1.25;overflow-wrap:anywhere}
+.kk-profile-tools,.kk-profile-actions,.kk-profile-photo {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kk-profile-tools {position:absolute;top:24px;right:24px}
+.kk-profile button {display:inline-flex;justify-content:center;align-items:center;gap:6px;border:1px solid var(--pf-line);
+  color:var(--pf-ink);background:transparent;padding:7px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;min-height:34px}
+.kk-profile button:focus-visible {outline:2px solid #7aabff;outline-offset:3px}
+.kk-profile button:disabled {opacity:.55;cursor:default}
+.kk-profile-tools button {background:#172b4d;color:#e2ecff;border-color:#486389}
+.kk-profile-sheet {padding:clamp(18px,2.5vw,26px);border:1px solid var(--pf-line);border-radius:15px;background:var(--pf-bg);min-width:0}
+.kk-profile-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.kk-profile-side {display:grid;gap:16px;min-width:0}
+.kk-profile-section-title,.kk-profile-section-title h2 {display:flex;gap:8px;align-items:center}
+.kk-profile-section-title {justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+.kk-profile-section-title h2,.kk-profile-edit h2 {color:inherit;font-size:18px;font-weight:700;margin:0}
+.kk-profile-section-title h2 svg {color:#7499fb}
+.kk-profile-section-title h2 small {font-size:13px;color:var(--pf-muted)}
+.kk-profile-section-title button,.kk-profile .kk-all-skills {border:0;padding:2px;color:var(--pf-muted)}
+.kk-profile-side dl {margin:0}.kk-profile-side dl div {display:flex;gap:12px;justify-content:space-between;padding:9px 0;border-top:1px solid var(--pf-line);font-size:14px}
+.kk-profile-side dt,.kk-profile-photo span,.kk-profile-skill-list span {color:var(--pf-muted)}
+.kk-profile-side dd {margin:0;text-align:right;overflow-wrap:anywhere}
+.kk-profile-skill-list {list-style:none;margin:0;padding:0}
+.kk-profile-skill-list li {display:flex;gap:12px;align-items:center;border-top:1px solid var(--pf-line);padding:12px 0}
+.kk-profile-skill-list img {width:48px;height:48px;object-fit:contain;background:#dce7fe;border-radius:10px}
+.kk-profile-skill-list strong,.kk-profile-skill-list span {display:block;overflow-wrap:anywhere}
+.kk-profile-skill-list small {margin-left:auto;white-space:nowrap;color:var(--pf-muted)}
+.kk-profile-skill-list span,.kk-profile-photo span {font-size:13px}
+.kk-profile-empty-skill {overflow:hidden;border:1px solid var(--pf-line);border-radius:10px}
+.kk-profile-empty-skill img {display:block;width:100%;aspect-ratio:2.6;object-fit:cover}
+.kk-profile-empty-skill div {padding:15px}.kk-profile-empty-skill h3 {font-size:16px;margin:0}
+.kk-profile-empty-skill p,.kk-profile-empty p {font-size:14px;color:var(--pf-muted);margin:5px 0 12px}
+.kk-profile-edit {margin-top:16px}.kk-profile-edit fieldset {border:0;margin:0;padding:0;min-width:0}
+.kk-profile-photo {margin:14px 0}.kk-profile-actions {justify-content:flex-end;margin-top:16px}
+.kk-profile-actions .kk-profile-save {background:#325fe2;color:white}.kk-profile-feedback {margin:12px 0}
+@media(max-width:700px) {.kk-profile-grid {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:440px) {.kk-profile-tools {position:static}}
+
+.kk-profile-sampler {border-top:1px solid var(--pf-line);margin-top:8px;padding-top:18px}
+.kk-profile-sampler div {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:10px}
+.kk-profile-sampler span {color:var(--pf-muted);font-size:12px}
+.kk-profile-sampler video {display:block;width:100%;max-height:220px;background:#080e1b;border-radius:10px}

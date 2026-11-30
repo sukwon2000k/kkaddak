@@ -11,10 +11,8 @@ import {
   Play,
   ScanLine,
   Settings2,
-  Waves,
   ShieldCheck,
   Sparkles,
-  Volume2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWindowsInstaller } from "./useWindowsInstaller";
@@ -28,6 +26,8 @@ import { BorderBeam } from "./vendor/border-beam";
 import { homeMedia } from "./homepageContent";
 import { MediaSlot, Reveal } from "./components/HomePresentation";
 import { ControlPreview } from "./components/ControlPreview";
+import { SkillSequence } from "./components/SkillSequence";
+import { ScreenTour } from "./ScreenTour";
 import { ReactionPreview } from "./components/ReactionPreview";
 
 /** 기존 진입 경로를 보존하는 홈입니다. 실제 자료는 homepageContent.ts에서 교체합니다. */
@@ -58,7 +58,10 @@ export function CyberHome({
           ring
           disabled={!!reduce}
         >
-          <section className="cy-hero" aria-labelledby="cy-home-title">
+          <section className="cy-hero compact-hero" aria-labelledby="cy-home-title" onClick={event=>{
+            // 빈 배경을 클릭하면 파동을 보여주고, 내려받기와 탐색 버튼은 그대로 동작합니다.
+            if (!reduce && event.target instanceof Element && !event.target.closest('a,button,dialog')) setRipple(n=>n+1);
+          }}>
             <div className="cy-hero-orbits" aria-hidden="true">
               {ripple > 0 && (
                 <span
@@ -68,8 +71,8 @@ export function CyberHome({
                 />
               )}
             </div>
-            <Reveal>
-              <span className="cy-eyebrow">
+            <Reveal className="hero-columns">
+              <div className="hero-intro"><span className="cy-eyebrow">
                 <Hand size={15} />
                 손짓으로 여는 새로운 조작
               </span>
@@ -83,49 +86,29 @@ export function CyberHome({
                 <br />
                 마우스를 잡기 번거로운 순간에, 더 편한 선택을 만나보세요.
               </p>
-              <div className="cy-hero-actions">
-                <Magnet
-                  disabled={!!reduce || installer.status !== "ready"}
-                  padding={22}
-                  maxOffset={4}
-                  magnetStrength={5}
-                >
-                  <InstallerAction installer={installer} className="cy-button cy-primary cy-hero-download" />
-                </Magnet>
-                <Button
-                  className="cy-button cy-secondary"
-                  onClick={() => practice("guide")}
-                >
-                  <Play size={17} />
-                  웹에서 먼저 체험
-                </Button>
-              </div>
-              <MacDownloads available={installer.mac} />
-              <p className="cy-download-meta">
-                게스트로 시작 가능
-              </p>
-            </Reveal>
-            <div className="cy-hero-more">
               <a className="cy-explore-link" href="#cy-product" onClick={event => {
                 event.preventDefault();
                 const section = document.getElementById("cy-product");
                 section?.focus({ preventScroll: true });
                 section?.scrollIntoView({ behavior: reduce ? "instant" : "smooth" });
               }}>
-                까딱 살펴보기
+                손동작 미리보기
                 <ChevronDown size={16} />
               </a>
-              {!reduce && (
-                <button
-                  type="button"
-                  className="cy-ripple-button"
-                  onClick={() => setRipple((current) => current + 1)}
-                >
-                  <Waves size={16} aria-hidden="true" />
-                  배경에 파동 만들기
-                </button>
-              )}
-            </div>
+              </div>
+              <div className="hero-install">
+                <div className="hero-install-title"><Monitor size={22}/><h2>까딱 다운로드</h2></div>
+                <p>설치 후 게스트로 바로 시작할 수 있어요.</p>
+                <Magnet disabled={!!reduce || installer.status !== "ready"} padding={18} maxOffset={3} magnetStrength={5}>
+                  <InstallerAction installer={installer} className="cy-button cy-primary cy-hero-download"/>
+                </Magnet>
+                <MacDownloads available={installer.mac}/>
+                <div className="hero-quick-links">
+                  <button type="button" onClick={()=>practice("guide")}><Play size={16}/>웹에서 먼저 체험</button>
+                  <ScreenTour page="home"/>
+                </div>
+              </div>
+            </Reveal>
           </section>
         </ClickSpark>
         <div id="cy-product" tabIndex={-1}>
@@ -226,16 +209,9 @@ export function CyberHome({
                 <span className="cy-feature-icon">
                   <Settings2 size={21} />
                 </span>
-                <h3>기능과 손동작을 연결하세요.</h3>
-                <p>
-                  원하는 기능에 손동작을 연결하고,
-                  <br />
-                  겹치는 조건은 저장 전에 확인해요.
-                </p>
-                <MediaSlot
-                  media={homeMedia.settings}
-                  className="cy-settings-media"
-                />
+                <h3>손바닥으로 커서를 옮겨요.</h3>
+                <p>손바닥을 펴서 사진 위로 커서를 옮겨요. 원하는 위치에서 주먹을 쥐면 커서가 멈춰요.</p>
+                <ControlPreview layout="card"/>
                 <button
                   type="button"
                   className="cy-text-link"
@@ -288,10 +264,9 @@ export function CyberHome({
             <div className="cy-skill-frame">
               <div className="cy-frame-header">
                 <Sparkles size={15} />
-                <span>YOUR SKILL, ON SCREEN</span>
-                <Volume2 size={15} />
+                <span>스킬 만들기부터 실행까지</span>
               </div>
-              <MediaSlot media={homeMedia.skills} />
+              <SkillSequence/>
             </div>
           </Reveal>
         </section>

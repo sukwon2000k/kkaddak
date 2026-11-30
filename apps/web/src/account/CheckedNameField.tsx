@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { WebButton, WebInput } from '../ui/WebUI';
 import { api, jsonRequest } from '../accountApi';
 
-type Props = { field: 'username' | 'nickname'; currentNickname?: string };
+type Props = { field: 'username' | 'nickname'; currentNickname?: string; onValueChange?: (value: string) => void };
 
 /** 입력이 바뀌면 이전 확인을 무효화하고, 확인 중 다른 값을 입력해도 이전 응답을 버린다. */
-export function CheckedNameField({ field, currentNickname }: Props) {
+export function CheckedNameField({ field, currentNickname, onValueChange }: Props) {
   const id = useId();
   const request = useRef<AbortController | null>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -58,6 +58,7 @@ export function CheckedNameField({ field, currentNickname }: Props) {
         aria-invalid={status === 'taken'} onChange={event => {
           request.current?.abort();
           setValue(event.target.value);
+          onValueChange?.(event.target.value);
           setStatus('idle');
         }}/>
       <WebButton type="button" className="name-check" onClick={check}

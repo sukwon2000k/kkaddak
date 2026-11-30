@@ -12,7 +12,7 @@ const origin = `http://${LOOPBACK_HOST}:${LOCAL_PORT}`;
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png',
-  '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml',
+  '.webm': 'video/webm', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml',
 };
 
 /** 설치에 포함된 화면을 루프백 주소로 제공하고 계정 요청을 지정한 API로 전달합니다. */

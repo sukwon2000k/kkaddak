@@ -1,0 +1,39 @@
+name: Build Mac test DMGs
+on:
+  # Windows에서 이 빌드 전용 브랜치로 push하면 기본 브랜치를 변경하지 않고 실행한다.
+  push:
+    branches: [build/mac-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: arm64, runner: macos-15}
+          - {arch: x64, runner: macos-15-intel}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    env:
+      KKADDAK_API_ORIGIN: https://kkaddak.duckdns.org
+      KKADDAK_MAC_TEST_SIGN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build test DMG
+        run: bash apps/desktop/installer/build-macos.sh "${{ matrix.arch }}"
+      - name: Check packaged app on macOS
+        run: bash apps/desktop/installer/check-macos.sh "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KKADDAK-mac-${{ matrix.arch }}
+          path: apps/desktop/release/KKADDAK-mac-${{ matrix.arch }}.dmg
+          if-no-files-found: error
+          compression-level: 0

@@ -1,5 +1,10 @@
 import type { SkillDisplayMode } from './skillStorage';
 
+export type MacPermissionState = {
+  camera: 'not-determined' | 'granted' | 'denied' | 'restricted' | 'unknown';
+  accessibility: boolean;
+};
+
 export type DesktopCommand = { command: string; x?: number; y?: number; value?: number };
 export type DesktopFeedback = {
   active: boolean;
@@ -26,6 +31,9 @@ declare global {
   interface Window {
     kkaddakDesktop?: {
       platform?: string;
+      macArmResult?(mode: 'guest' | 'account'): Promise<boolean | 'shortcut' | 'session' | 'accessibility' | 'helper'>;
+      macPermissions?(): Promise<MacPermissionState | null>;
+      macPermissionSettings?(name: 'camera' | 'accessibility'): Promise<boolean>;
       google(challenge: string): Promise<boolean>;
       arm(mode: 'guest' | 'account'): Promise<boolean>;
       stop(): void;

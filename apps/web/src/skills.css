@@ -158,3 +158,12 @@
 }
 .skill-scroll-fallback input { margin-top: 3px; }
 .skill-scroll-fallback small { display: block; margin-top: 4px; font-weight: 400; }
+
+/* 같은 체험 영상을 웹과 설치형에서 재생하고 생성 양식으로 가져올 수 있다. */
+.kk-skill-sample {display:grid;gap:10px;min-width:0;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--desktop-line,var(--line));}
+.kk-skill-sample h3,.kk-skill-sample p {margin:2px 0}
+.kk-skill-sample small,.kk-skill-sample p {color:var(--desktop-muted,var(--muted));font-size:12px}
+.kk-skill-sample video {display:block;width:100%;max-width:340px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#081126}
+.kk-skill-sample .button {width:fit-content;max-width:100%}
+.kk-skill-sample .skill-preset-label {display:grid;gap:7px;font-weight:650}
+.kk-skill-sample select {max-width:100%;min-width:0;width:100%}
