@@ -24,8 +24,9 @@ ditto "$mount/KKADDAK.app" "$bundle"
 res="$bundle/Contents/Resources"
 binary="$bundle/Contents/MacOS/KKADDAK"
 codesign --verify --deep --strict "$bundle"
-lipo -verify_arch "$cpu" "$binary"
-lipo -verify_arch "$cpu" "$res/mac-input"
+# -verify_arch 뒤의 인자는 모두 CPU 이름으로 해석되므로 검사할 파일을 먼저 지정한다.
+lipo "$binary" -verify_arch "$cpu"
+lipo "$res/mac-input" -verify_arch "$cpu"
 test -x "$res/mac-input"
 # 모델이 누락되면 로그인 화면은 정상처럼 보여도 손 인식은 실패한다.
 for asset in index.html mediapipe/hand_landmarker.task mediapipe/vision-worker.js mediapipe/wasm/vision_wasm_internal.wasm gesture-image-model-multiview/hand-image.onnx; do
