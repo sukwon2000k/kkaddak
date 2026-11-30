@@ -1,3 +1,4 @@
+import { WebButton } from './ui/WebUI';
 import {useEffect, useId, useRef, useState} from 'react';
 import {holdLabel, holdTime} from '../../../packages/core/src/gestureTiming';
 import {X} from 'lucide-react';
@@ -77,7 +78,7 @@ export function BasicGestureSettings({control, settings, save, close}: {
     }}>
       <div className="basic-binding-heading">
         <div><small>손동작 연결</small><h3 id={titleId}>{names[control]}</h3></div>
-        <button type="button" className="icon-button" onClick={close} aria-label="닫기"><X size={18}/></button>
+        <WebButton type="button" className="icon-button" onClick={close} aria-label="닫기"><X size={18}/></WebButton>
       </div>
       <div className="basic-binding-content">
         <p>현재 연결 · {controlGestureName(current[control])} <span className="basic-binding-default">기본값 · {controlGestureName(defaultPose)}</span></p>
@@ -94,9 +95,9 @@ export function BasicGestureSettings({control, settings, save, close}: {
         {error && <p className="error-box" role="alert">{error}</p>}
       </div>
       <div className="control-actions">
-        <button type="submit" className="button primary">변경 저장</button>
-        <button type="button" className="button secondary" onClick={()=>{setPose(defaultPose);setError('');}}>기본값 선택</button>
-        <button type="button" className="button secondary" onClick={close}>취소</button>
+        <WebButton type="submit" className="button primary">변경 저장</WebButton>
+        <WebButton type="button" className="button secondary" onClick={()=>{setPose(defaultPose);setError('');}}>기본값 선택</WebButton>
+        <WebButton type="button" className="button secondary" onClick={close}>취소</WebButton>
       </div>
     </form>
   </dialog>;

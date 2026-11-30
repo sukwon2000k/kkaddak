@@ -1,3 +1,4 @@
+import { WebButton } from './ui/WebUI';
 import { useId, useRef, useState } from 'react';
 import { CheckCircle2, Download, FileJson, Upload } from 'lucide-react';
 import { readBindings } from '../../../packages/core/src/catalog';
@@ -78,8 +79,8 @@ export function SettingsTransfer({ onExport, onImport }: {
         }}>
         <FileJson size={23} aria-hidden="true" />
         <p>{loading ? '파일 확인 중…' : selection ? selection.filename : '파일을 이곳에 끌어 놓을 수 있어요.'}</p>
-        <button type="button" className="button secondary" aria-describedby={description}
-          onClick={() => fileInput.current?.click()}>{selection ? '다른 파일 선택' : '설정 파일 선택'}</button>
+        <WebButton type="button" className="button secondary" aria-describedby={description}
+          onClick={() => fileInput.current?.click()}>{selection ? '다른 파일 선택' : '설정 파일 선택'}</WebButton>
         <input ref={fileInput} type="file" accept=".json,application/json" aria-label="설정 JSON 파일" hidden
           onChange={event => {
             const file = event.currentTarget.files?.[0];
@@ -95,16 +96,16 @@ export function SettingsTransfer({ onExport, onImport }: {
         </dl>
         <p>적용하면 현재 제어 설정과 손동작 연결이 파일의 내용으로 바뀌어요.</p>
         <div className="settings-transfer-actions">
-          <button type="button" className="button secondary" onClick={() => {
+          <WebButton type="button" className="button secondary" onClick={() => {
             setSelection(null); setError('');
-          }}>취소</button>
-          <button type="button" className="button primary" onClick={() => {
+          }}>취소</WebButton>
+          <WebButton type="button" className="button primary" onClick={() => {
             const problem = onImport(selection);
             if (problem) { setError(problem); return; }
             setSelection(null);
             setError('');
             setStatus('설정을 가져왔어요. 제어 화면에서 제어를 다시 시작해 주세요.');
-          }}>설정 적용</button>
+          }}>설정 적용</WebButton>
         </div>
       </>}
       {error && <p className="error-box" role="alert">{error}</p>}
@@ -115,7 +116,7 @@ export function SettingsTransfer({ onExport, onImport }: {
         <div><h2>설정 내보내기</h2><p>현재 제어 설정과 손동작 연결을 JSON 파일로 저장합니다.</p></div>
       </header>
       <p>스킬 영상과 음향, 계정 정보는 내보내기 파일에 포함되지 않아요.</p>
-      <button type="button" className="button secondary" onClick={onExport}><Download size={16} /> 설정 파일 내려받기</button>
+      <WebButton type="button" className="button secondary" onClick={onExport}><Download size={16} /> 설정 파일 내려받기</WebButton>
     </section>
   </section>;
 }

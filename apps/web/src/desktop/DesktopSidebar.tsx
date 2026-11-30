@@ -33,7 +33,7 @@ export function DesktopSidebar({ page, open, account, guest }: Props) {
       <nav aria-label="Windows 앱 메뉴">
         {pages.map(({ id, label, icon: Icon }) => (
           <button key={id} aria-current={page === id ? 'page' : undefined}
-            disabled={!guest && !account} onClick={() => open(id)}>
+            title={label} disabled={!guest && !account} onClick={() => { if (id !== page) open(id); }}>
             <Icon size={19} aria-hidden="true" />
             {label}
           </button>

@@ -1,5 +1,7 @@
+import { WebFileButton as FileButton, WebSegmentedControl as SegmentedControl, WebSlider as Slider } from './ui/WebUI';
+import { WebButton, WebInput, WebSelect } from './ui/WebUI';
 import { holdLabel } from '../../../packages/core/src/gestureTiming';
-import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent, type FormEvent, type RefObject } from 'react';
 import { Camera, Film, Music2, Pencil, Play, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
 import { poseOf, type Hand } from '../../../packages/core/src/controller';
 import { SkillTrigger } from '../../../packages/core/src/skillTrigger';
@@ -9,7 +11,6 @@ import { useGojoPhoto } from './useGojoPhoto';
 import type { SkillPlayerHandle } from './SkillPlayer';
 import {GesturePicker} from './GesturePicker';
 import {VideoClipEditor} from './VideoClipEditor';
-import './skills.css';
 
 import { api } from './accountApi';
 import { loadAccountSkills, saveAccountSkill } from './skillStorage';
@@ -18,9 +19,11 @@ type CameraState = 'off' | 'loading' | 'ready' | 'error';
 type Draft = Omit<Skill, 'id' | 'gesture'> & { id?: string; videoSize?: string; gesture: SkillPose | '' };
 type Props = {
   holdMs: number;
+  handConfidence: number;
   account: boolean;
   skills: Skill[];
   onSkillsChange: (skills: Skill[]) => void;
+  retryLoad: () => void;
   loadStatus: 'loading' | 'ready' | 'error';
   player: RefObject<SkillPlayerHandle | null>;
   observation: { hands: Hand[]; at: number };
@@ -51,7 +54,7 @@ const FILE_TYPES = {
 } as const;
 
 /** 스킬 설정, 같은 카메라의 손 인식, 기기에 저장된 효과 파일 재생을 관리합니다. */
-export function Skills({ account, observation, side, camera, skills, onSkillsChange, loadStatus, player, holdMs }: Props) {
+export function Skills({ account, observation, side, camera, skills, onSkillsChange, loadStatus, retryLoad, player, holdMs, handConfidence }: Props) {
   const desktop = Boolean(window.kkaddakDesktop);
   const [workspace, setWorkspace] = useState<'edit' | 'create' | 'test'>('edit');
   // 생성 양식과 기존 스킬 편집값은 탭을 오갈 때 서로 덮어쓰지 않습니다.
@@ -88,7 +91,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
     if (!element) return;
     element.srcObject = live ? camera.video.current?.srcObject ?? null : null;
     return () => { element.srcObject = null; };
-  }, [camera.video, live]);
+  }, [camera.video, live, workspace]);
 
   /** 시험 재생을 요청하고 스킬 목록에서 재생 상태를 표시합니다. */
   const play = useCallback((skill: Skill) => {
@@ -134,7 +137,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
       finish('카메라가 꺼져 제스처 테스트를 멈췄어요.');
       return;
     }
-    const hands = observation.hands.filter(hand => hand.score >= .6);
+    const hands = observation.hands.filter(hand => hand.score >= handConfidence);
     const selected = new Set(hands.map(hand => hand.side)).size === hands.length
       ? hands.find(hand => hand.side === side) : undefined;
     const pose = selected ? poseOf(selected.points) : 'other';
@@ -144,7 +147,7 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
       scrollFallback, scrollReady);
     const skill = skills.find(item => item.gesture === detected);
     if (active.push(observation.at, skill?.id ?? null, Boolean(selected), playingRef.current) && skill) play(skill);
-  }, [live, observation, side, skills, play, finish, gojoPhoto, camera.video]);
+  }, [live, observation, side, handConfidence, skills, play, finish, gojoPhoto, camera.video]);
 
   /** 실제 제스처 테스트는 클릭으로 켜며, 카메라 입력은 현재 선택 손만 확인합니다. */
   function toggleTest() {
@@ -267,6 +270,10 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
   function createSkill() {
     if (!creation) setCreation(NEW_SKILL);
     openWorkspace('create');
+    // 작은 창에서도 새로 열린 생성 양식으로 키보드 입력을 바로 이어갑니다.
+    if (desktop) requestAnimationFrame(() => {
+      editorHeading.current?.closest('section')?.querySelector<HTMLInputElement>('input:not([type="file"])')?.focus();
+    });
   }
 
   /** 저장된 항목을 선택할 때만 편집 탭에 값을 불러옵니다. */
@@ -294,27 +301,28 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
             : '등록된 스킬이 없어요.'}
         </p>
       )}
+      {loadStatus === 'error' && <WebButton type="button" className="button secondary" onClick={retryLoad}>내 스킬 다시 불러오기</WebButton>}
       {skills.length > 0 && <ul className="skill-list">
         {skills.map(skill => {
           const selected = workspace === 'edit' && editing.id === skill.id;
           return (
             <li key={skill.id} data-selected={selected}>
-              <button type="button" className={desktop ? 'desktop-skill-row' : 'web-skill-row'}
+              <WebButton type="button" className={desktop ? 'desktop-skill-row' : 'web-skill-row'}
                 aria-pressed={selected} disabled={busy} onClick={() => {
                   editSkill(skill);
-                  if (!desktop) requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
                     editorHeading.current?.focus({ preventScroll: true });
                     editorHeading.current?.scrollIntoView({ block: 'nearest' });
                   });
                 }}>
                 <img src={`${import.meta.env.BASE_URL}gestures/${SKILL_CARD_GUIDES[skill.gesture].image}`} alt="" />
                 <span><b>{skill.name}</b><small>{SKILL_POSE_NAMES[skill.gesture]}{skill.video ? ' · 영상' : ''}{skill.audio ? ' · 음향' : ''}</small></span>
-              </button>
+              </WebButton>
               <div className="skill-actions">
-                <button type="button" className="button secondary" disabled={!!playing}
+                <WebButton type="button" className="button secondary" disabled={!!playing} title={desktop ? "미리보기" : undefined}
                   aria-label={`${skill.name} 미리보기`} onClick={() => play(skill)}>
-                  <Play size={15} aria-hidden="true" /> 미리보기
-                </button>
+                  <Play size={15} aria-hidden="true" /><span className={desktop ? "desktop-preview-label" : undefined}>미리보기</span>
+                </WebButton>
               </div>
             </li>
           );
@@ -326,28 +334,36 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
   return (
     <div className={`skill-page${desktop ? '' : ' web-skill-page'}`}>
       <header className={desktop ? 'desktop-skill-toolbar' : 'web-skill-heading'}>
-        {!desktop && <div><h1>스킬</h1><p>손동작에 영상이나 음향을 연결하고 카메라에서 시험해 보세요.</p></div>}
-        <button type="button" className="button primary" disabled={busy} onClick={createSkill}>
+        <div><h1>{desktop ? '내 스킬' : '스킬'}</h1><p>손동작에 영상이나 음향을 연결하고 카메라에서 시험해 보세요.</p></div>
+        <WebButton type="button" className="button primary" disabled={busy || !saved} onClick={createSkill}>
           <Plus size={17} /> 새 스킬
-        </button>
+        </WebButton>
       </header>
       {library}
       <div className="skill-grid">
-        <div className={desktop ? 'desktop-work-tabs' : 'web-skill-tabs'} role="group" aria-label="스킬 작업 모드">
-          <button type="button" aria-pressed={workspace === 'edit'} disabled={busy}
-            onClick={() => openWorkspace('edit')}><Pencil size={16} /> 편집</button>
-          {creation && <button type="button" aria-pressed={workspace === 'create'} disabled={busy}
-            onClick={() => openWorkspace('create')}><Plus size={16} /> 생성</button>}
-          <button type="button" aria-pressed={workspace === 'test'} disabled={busy}
-            onClick={() => openWorkspace('test')}><Camera size={16} /> 카메라 테스트</button>
-        </div>
+        {desktop ? (<div className={desktop ? 'desktop-work-tabs' : 'web-skill-tabs'} role="group" aria-label="스킬 작업 모드">
+          <WebButton type="button" aria-pressed={workspace === 'edit'} disabled={busy}
+            onClick={() => openWorkspace('edit')}><Pencil size={16} /> 편집</WebButton>
+          {creation && <WebButton type="button" aria-pressed={workspace === 'create'} disabled={busy}
+            onClick={() => openWorkspace('create')}><Plus size={16} /> 생성</WebButton>}
+          <WebButton type="button" aria-pressed={workspace === 'test'} disabled={busy}
+            onClick={() => openWorkspace('test')}><Camera size={16} /> 카메라 테스트</WebButton>
+        </div>) : (
+          <SegmentedControl aria-label="스킬 작업 모드" value={workspace}
+            disabled={busy} onChange={value => openWorkspace(value as typeof workspace)}
+            data={[
+              { value: 'edit', label: '편집' },
+              ...(creation ? [{ value: 'create', label: '생성' }] : []),
+              { value: 'test', label: '카메라 테스트' },
+            ]} />
+        )}
         {workspace === 'edit' && !draft.id && <div className={desktop ? 'desktop-skill-empty' : 'web-skill-empty'}>
           <Pencil size={22} aria-hidden="true" />
           <h2>편집할 스킬을 선택하세요</h2>
           <p>{skills.length ? '내 스킬 목록에서 스킬을 고르세요.' : '새 스킬을 만들면 내 스킬 목록에 나타나요.'}</p>
-          {!skills.length && <button type="button" className="button secondary" onClick={createSkill}>
+          {!skills.length && <WebButton type="button" className="button secondary" disabled={busy || !saved} onClick={createSkill}>
             <Plus size={16} /> 스킬 만들기
-          </button>}
+          </WebButton>}
           {formMessage && <p role="status">{formMessage}</p>}
         </div>}
         {(workspace !== 'test' && (workspace === 'create' || draft.id)) &&
@@ -356,23 +372,23 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
             <Sparkles size={19}/> {draft.id ? '스킬 편집' : '새 스킬 만들기'}
           </h2>
             {workspace === 'edit' && draft.id &&
-              <button type="button" className="button secondary skill-delete-trigger"
+              <WebButton type="button" className="button secondary skill-delete-trigger"
                 aria-expanded={confirmDelete === draft.id} disabled={busy}
-                onClick={() => setConfirmDelete(draft.id ?? null)}><Trash2 size={16} /> 삭제</button>}
+                onClick={() => setConfirmDelete(draft.id ?? null)}><Trash2 size={16} /> 삭제</WebButton>}
           </div>
           {draft.id && confirmDelete === draft.id && (
             <div className="skill-delete-confirm" role="group" aria-label="스킬 삭제 확인">
               <p><b>‘{skills.find(skill => skill.id === draft.id)?.name ?? draft.name}’</b> 스킬을 삭제할까요?</p>
               <div>
-                <button type="button" className="button secondary" disabled={busy} onClick={() => setConfirmDelete(null)}>취소</button>
-                <button type="button" className="button danger" disabled={busy} onClick={() => {
+                <WebButton type="button" className="button secondary" disabled={busy} onClick={() => setConfirmDelete(null)}>취소</WebButton>
+                <WebButton type="button" className="button danger" disabled={busy} onClick={() => {
                   if (draft.id) void remove(draft.id);
-                }}>삭제 확인</button>
+                }}>삭제 확인</WebButton>
               </div>
             </div>
           )}
           <form className="skill-form" onSubmit={submit}>
-            <label>스킬 이름<input value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="스킬 이름을 입력하세요" maxLength={40} required/></label>
+            <label>스킬 이름<WebInput value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="스킬 이름을 입력하세요" maxLength={40} required/></label>
             <p className="skill-note">발동 제스처는 스킬 목록이 열린 뒤에 사용해요.</p>
             <GesturePicker label="발동 제스처" value={draft.gesture} options={SKILL_CARDS} desktopGrid
               onChange={gesture => setDraft(current => ({ ...current, gesture }))}/>
@@ -402,15 +418,20 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
                   <label><span>{kind === 'video' ? <Film size={16}/> : <Music2 size={16}/>} {kind === 'video' ? '영상 파일' : '음향 파일'}</span>
                     <small>파일을 여기에 끌어다 놓기</small>
                     {desktop && <span className="desktop-file-label">파일 선택</span>}
-                    <input type="file" aria-label={kind === 'video' ? '영상 파일 선택' : '음향 파일 선택'}
+                    {desktop ? <input type="file" aria-label={kind === 'video' ? '영상 파일 선택' : '음향 파일 선택'}
                       className={desktop ? 'desktop-file-input' : undefined}
                       accept={FILE_TYPES[kind].accept} onChange={event => {
                       pickFile(kind, event.currentTarget.files?.[0]);
                       event.currentTarget.value = '';
-                    }}/>
+                    }}/> : <FileButton key={kind + (draft[kind]?.name ?? 'empty')} accept={FILE_TYPES[kind].accept}
+                      onChange={file => pickFile(kind, file ?? undefined)}>
+                      {props => <WebButton {...props} type="button" className="button secondary web-media-select">
+                        {kind === 'video' ? '영상 파일 선택' : '음향 파일 선택'}
+                      </WebButton>}
+                    </FileButton>}
                   </label>
                   {draft[kind] && <div className="skill-selected-file"><span>{draft[kind].name}{kind === 'video' && draft.videoDuration != null
-                    && <small> · {draft.videoDuration.toFixed(1)}초{draft.videoSize && ` · ${draft.videoSize}`}</small>}</span><button type="button" className="text-button" onClick={() => setDraft({ ...draft, [kind]: null })}>제거</button></div>}
+                    && <small> · {draft.videoDuration.toFixed(1)}초{draft.videoSize && ` · ${draft.videoSize}`}</small>}</span><WebButton type="button" className="text-button" onClick={() => setDraft({ ...draft, [kind]: null })}>제거</WebButton></div>}
                 </div>
               ))}
             </div>
@@ -428,35 +449,42 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
                 </label>
               ))}
             </fieldset> :
-            <label>영상 표시 방식<select value={draft.displayMode} onChange={event => setDraft({ ...draft, displayMode: event.target.value as SkillDisplayMode })}>
+            <label>영상 표시 방식<WebSelect value={draft.displayMode} onChange={event => setDraft({ ...draft, displayMode: event.target.value as SkillDisplayMode })}>
               {Object.entries(SKILL_DISPLAY_LABELS).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
-            </select></label>}
+            </WebSelect></label>}
             <p className="skill-note">원본 크기는 화면보다 클 때만 줄여요. 전체 화면 채우기는 가장자리가 잘릴 수 있어요. 비율 유지는 영상 전체를 화면 안에 맞춰요.</p>
             <p className="skill-note">영상과 음향 중 하나 이상을 추가하세요. 영상은 지정한 구간만 재생돼요. 별도 음향은 구간 시작에 맞춰 처음부터 나오고, 음향만 등록하면 최대 5초 재생돼요.</p>
             <label className="skill-volume">
               <span>음량 <output>{skillVolume(draft.volume)}%</output></span>
-              <input type="range" min="0" max={MAX_SKILL_VOLUME} step="1" aria-label="음량"
+              {desktop ? (
+                <input type="range" min="0" max={MAX_SKILL_VOLUME} step="1" aria-label="음량"
+                aria-valuetext={skillVolume(draft.volume) + '%'}
+                style={{ '--slider-fill': (skillVolume(draft.volume) / MAX_SKILL_VOLUME * 100) + '%' } as CSSProperties}
                 value={skillVolume(draft.volume)}
-                onChange={event => setDraft(value => ({ ...value, volume: event.target.valueAsNumber }))} />
+                onChange={event => setDraft(value => ({ ...value, volume: event.target.valueAsNumber }))} />) : (
+                <Slider thumbLabel="음량" min={0} max={MAX_SKILL_VOLUME} step={1}
+                  value={skillVolume(draft.volume)} label={value => value + '%'}
+                  onChange={value => setDraft(previous => ({ ...previous, volume: value }))} />
+              )}
             </label>
             <div className="skill-actions desktop-skill-footer">
-              <button type="button" className="button secondary" onClick={() => {
+              <WebButton type="button" className="button secondary" onClick={() => {
                 if (workspace === 'create') {
                   setCreation(null);
                   openWorkspace('edit');
                 } else {
                   editSkill(skills.find(skill => skill.id === draft.id) ?? NEW_SKILL);
                 }
-              }}>취소</button>
-              <button type="button" className="button secondary"
+              }}>취소</WebButton>
+              <WebButton type="button" className="button secondary"
                 disabled={!!playing || (!draft.video && !draft.audio) || (!!draft.video && !videoReady)}
                 onClick={() => {
                   play({ ...draft, id: draft.id ?? 'preview', name: draft.name || '미리보기',
                     gesture: draft.gesture || 'fist' });
-                }}><Play size={15} /> 미리보기</button>
-              <button className="button primary" type="submit" disabled={busy || !saved || !!conflict || (!!draft.video && !videoReady)}>
+                }}><Play size={15} /> 미리보기</WebButton>
+              <WebButton className="button primary" type="submit" disabled={busy || !saved || !!conflict || (!!draft.video && !videoReady)}>
                 {draft.id ? '변경 저장' : '스킬 만들기'}
-              </button>
+              </WebButton>
             </div>
             {message && <p role="status" className="skill-note">{message}</p>}
             {(formMessage || loadStatus === 'error') && <p className="skill-message" role="status">{formMessage || (account ? '계정 스킬을 불러오지 못했어요. 서버 연결을 확인해주세요.' : '브라우저에서 스킬 저장 공간을 열 수 없어요.')}</p>}
@@ -468,13 +496,13 @@ export function Skills({ account, observation, side, camera, skills, onSkillsCha
             <video ref={preview} autoPlay playsInline muted aria-label="스킬 테스트 카메라"/>
             {!live && <div className="camera-placeholder">
               <p>{camera.status === 'loading' ? '카메라를 연결하고 있어요.' : '스킬을 저장한 뒤 카메라에서 시험해보세요.'}</p>
-              <button type="button" className="camera-connect" disabled={camera.status === 'loading'} onClick={() => void camera.connect()}><Camera size={16}/> 카메라 연결</button>
+              <WebButton type="button" className="camera-connect" disabled={camera.status === 'loading'} onClick={() => void camera.connect()}><Camera size={16}/> 카메라 연결</WebButton>
             </div>}
           </div>
           <div className="skill-test-controls">
-            <button type="button" className={`button ${armed ? 'secondary' : 'primary'}`} disabled={!live || !skills.length} onClick={toggleTest}>
+            <WebButton type="button" className={`button ${armed ? 'secondary' : 'primary'}`} disabled={!live || !skills.length} onClick={toggleTest}>
               {armed ? <Square size={16}/> : <Play size={16}/>} {armed ? '제스처 테스트 중지' : '제스처 테스트 시작'}
-            </button>
+            </WebButton>
             {camera.error && <p role="alert" className="skill-conflict">{camera.error}</p>}
             <p className="skill-note" role="status">{message || `저장한 자세를 ${holdLabel(holdMs)} 유지하면 효과가 한 번 재생돼요.`}</p>
           </div>

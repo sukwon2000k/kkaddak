@@ -1,0 +1,196 @@
+/* 기존 화면은 legacy, 공통 디자인은 components, 개별 조정은 utilities 순서입니다.
+   전역 Preflight는 가져오지 않아 설치형과 제스처 전용 도형의 초기화 규칙을 보존합니다. */
+@layer theme, base, legacy, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@import "../skills.css" layer(legacy);
+@import "../controlEditor.css" layer(legacy);
+@import "../gesturePicker.css" layer(legacy);
+@import "../desktop/overlay.css" layer(legacy);
+@import "../style.css" layer(legacy);
+@import "../site.css" layer(legacy);
+@import "../desktop/desktop.css" layer(legacy);
+@import "../desktop/workspace.css" layer(legacy);
+@import "../desktop/settings-layout.css" layer(legacy);
+@import "../desktop/components.css" layer(legacy);
+@import "../desktop/control-layout.css" layer(legacy);
+@import "../desktop/guide-transfer.css" layer(legacy);
+@import "../homepage/homepage.css" layer(legacy);
+@import "../homepage/web-workspace.css" layer(legacy);
+@import "../homepage/product.css" layer(legacy);
+@source "../";
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn/ui가 참조하는 의미 기반 색상입니다. 포털로 뜬 팝업에도 동일하게 적용됩니다. */
+:root {
+  --background: #ffffff;
+  --foreground: #172033;
+  --card: #ffffff;
+  --card-foreground: #172033;
+  --popover: #ffffff;
+  --popover-foreground: #172033;
+  --primary: #2551ed;
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f8;
+  --secondary-foreground: #25354f;
+  --muted: #65748c;
+  --ui-muted-background: #f0f3f8;
+  --muted-foreground: #65748c;
+  --accent: #edf2ff;
+  --accent-foreground: #2551ed;
+  --destructive: #c72e4a;
+  --border: #dfe5ef;
+  --input: #d8e0ec;
+  --ring: #6889ff;
+  --radius: .625rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--ui-muted-background);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+}
+
+@layer components {
+  html:has(.site-app:not(.desktop-app)) { font-size: 16px; }
+  .site-app:not(.desktop-app) {
+    --ink: #172033;
+    --muted: #65748c;
+    --line: #e2e8f0;
+    --blue: #2551ed;
+    --purple: #2551ed;
+    @apply min-h-screen bg-slate-50 text-base text-foreground;
+    font-family: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  .site-app:not(.desktop-app) main { width: min(1200px, calc(100% - 64px)); padding-top: 36px; }
+  .site-app:not(.desktop-app) main:has(.product-home) { padding-top: 0; }
+  .site-app:not(.desktop-app) .site-topbar {
+    @apply h-[76px] border-b border-slate-200 bg-white/95 backdrop-blur-xl;
+    padding-inline: max(32px, calc((100vw - 1200px) / 2)); gap: 20px;
+  }
+  .site-app:not(.desktop-app) .site-topbar .brand { min-width: 112px; }
+  .site-app:not(.desktop-app) .site-topbar .brand img { width: 112px; height: 43px; }
+  .site-app:not(.desktop-app) .main-nav { @apply border-0 bg-transparent p-0; }
+  .site-app:not(.desktop-app) .main-nav [data-slot="button"] { @apply min-h-10 rounded-lg px-3 text-sm; }
+  .site-app:not(.desktop-app) .topbar-status { gap: 8px; }
+  .site-app:not(.desktop-app) [data-slot="input"] { @apply min-h-11 rounded-lg border border-input bg-white px-3 py-2 text-sm font-normal text-foreground; }
+  .site-app:not(.desktop-app) [data-slot="native-select-wrapper"] { width: 100%; }
+  .site-app:not(.desktop-app) [data-slot="native-select"] { @apply min-h-11 border border-input bg-white py-2 pl-3 pr-9 text-sm font-normal; }
+  .site-app:not(.desktop-app) [data-slot="switch"] { min-width: 36px; flex-shrink: 0; }
+  .site-app:not(.desktop-app) [data-slot="slider-thumb"] { @apply size-[18px] border-2 border-primary bg-white; }
+  .site-app:not(.desktop-app) [data-slot="slider-track"] { @apply h-[5px] bg-slate-200; }
+  .site-app:not(.desktop-app) .catalog-tabs { margin-bottom: 22px; }
+  .site-app:not(.desktop-app) :is(.web-page-heading, .web-skill-heading) h1 { @apply text-[2.25rem] font-bold tracking-[-.05em]; line-height: 1.2; }
+  .site-app:not(.desktop-app) :is(.web-page-heading, .web-skill-heading) p { @apply mt-2 text-base text-slate-500; }
+  .site-app:not(.desktop-app) :is(.function-settings, .reaction-settings, .control-editor, .settings-transfer-panel, .skill-library, .skill-registration, .web-skill-empty) { @apply rounded-xl border border-slate-200 bg-white shadow-xs; }
+  .site-app:not(.desktop-app) .settings-navigation { @apply rounded-xl border border-slate-200 bg-white p-2 shadow-none; top: 96px; }
+  .site-app:not(.desktop-app) .settings-categories [data-slot="button"] { @apply w-full justify-start gap-3 px-3 py-3 text-left; }
+  .site-app:not(.desktop-app) .settings-categories :is(b,small) { display: block; }
+  .site-app:not(.desktop-app) .settings-categories b { font-size: .875rem; }
+  .site-app:not(.desktop-app) .settings-categories small { font-size: .75rem; font-weight: 400; }
+  .site-app:not(.desktop-app) .catalog-tools { display: grid; grid-template-columns: minmax(0,1fr) 150px auto; gap: 12px; align-items: center; }
+  .site-app:not(.desktop-app) .catalog-table { @apply rounded-lg border border-slate-200; max-height: 640px; }
+  .site-app:not(.desktop-app) .catalog-table th { @apply bg-slate-50 px-4 py-3 text-xs font-medium text-slate-500; }
+  .site-app:not(.desktop-app) .catalog-table td { @apply px-4 py-3 text-sm; }
+  .site-app:not(.desktop-app) .catalog-table td small { @apply text-xs text-slate-500; }
+  .site-app:not(.desktop-app) .catalog-table .web-binding-button { @apply min-h-10 w-full min-w-[145px] justify-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-sm text-foreground; }
+  .site-app:not(.desktop-app) .web-binding-button img { @apply size-7 shrink-0 rounded-md bg-white object-contain; }
+  .site-app:not(.desktop-app) .web-binding-button > span { flex: 1; text-align: left; }
+  .site-app:not(.desktop-app) .web-binding-button > svg { @apply size-3.5 shrink-0 text-slate-400; }
+  .site-app:not(.desktop-app) .reaction-settings { padding: 26px; }
+  .site-app:not(.desktop-app) .reaction-group h3 { @apply text-base font-semibold text-foreground; }
+  .site-app:not(.desktop-app) .reaction-field { padding-block: 16px; }
+  .site-app:not(.desktop-app) .web-range-heading { @apply flex flex-wrap items-baseline justify-between gap-2; }
+  .site-app:not(.desktop-app) .reaction-field p { @apply mt-2 text-sm text-slate-500; }
+  .site-app:not(.desktop-app) .reaction-range-labels { @apply text-xs text-slate-500; }
+  .site-app:not(.desktop-app) .reaction-time > label { display: grid; grid-template-columns: minmax(0,1fr) minmax(110px,150px); align-items: center; gap: 16px; }
+  .site-app:not(.desktop-app) .reaction-time > label > span { display: grid; }
+  .site-app:not(.desktop-app) .web-skill-page { grid-template-columns: 250px minmax(0,1fr); gap: 24px; }
+  .site-app:not(.desktop-app) .web-skill-page .skill-grid { padding: 0; border: 0; background: transparent; gap: 16px; }
+  .site-app:not(.desktop-app) .skill-form { padding: 24px; gap: 22px; }
+  .site-app:not(.desktop-app) .skill-form > label { @apply text-sm font-semibold; }
+  .site-app:not(.desktop-app) .skill-file { @apply rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4; }
+  .site-app:not(.desktop-app) .skill-file label { @apply gap-2 text-sm; }
+  .site-app:not(.desktop-app) .skill-file small { @apply text-xs text-slate-500; }
+  .site-app:not(.desktop-app) .web-media-select { width: fit-content; }
+  .site-app:not(.desktop-app) .skill-note { @apply text-sm text-slate-500; }
+  .site-app:not(.desktop-app) .web-skill-empty { @apply min-h-64 p-8; }
+  .site-app:not(.desktop-app) .web-skill-row { padding: 13px 14px; }
+  .site-app:not(.desktop-app) .gesture-picker-image { width: 100%; height: 76px; object-fit: contain; }
+  .site-app:not(.desktop-app) .gesture-picker-card { @apply rounded-xl border border-slate-200 bg-white text-foreground; }
+  .site-app:not(.desktop-app) .gesture-picker-card[aria-pressed="true"] { @apply border-primary bg-blue-50 ring-2 ring-primary/15; }
+  .site-app:not(.desktop-app) .gesture-picker-card.is-occupied { @apply bg-slate-100 text-slate-400; }
+  .site-app:not(.desktop-app) .gesture-picker-bar { @apply text-sm; }
+  .site-app:not(.desktop-app) .gesture-picker-actions [data-slot="button"] { @apply min-h-8 px-2 py-1 text-xs; }
+  .site-app:not(.desktop-app) .web-handbook .handbook-article { @apply rounded-xl border border-slate-200 bg-white p-8 text-base; }
+  .site-app:not(.desktop-app) .web-handbook .handbook-article h2 { @apply text-2xl tracking-tight; }
+  .site-app:not(.desktop-app) .web-handbook .handbook-article h3 { @apply text-base; }
+  .site-app:not(.desktop-app) .web-handbook nav { top: 96px; }
+  .site-app:not(.desktop-app) .web-handbook nav [data-slot="button"] { @apply w-full justify-start text-left; }
+  .site-app:not(.desktop-app) .account-card { @apply w-full max-w-[460px] rounded-2xl border border-slate-200 bg-white p-8 shadow-sm; }
+  .site-app:not(.desktop-app) .signup-page .account-card { max-width: 500px; }
+  .site-app:not(.desktop-app) .account-card h1 { @apply text-[2rem] font-bold tracking-tight; }
+  .site-app:not(.desktop-app) .account-card > p { @apply text-sm text-slate-500; }
+  .site-app:not(.desktop-app) .account-card label { @apply text-sm; }
+  .site-app:not(.desktop-app) .account-card form { @apply gap-5; }
+  .site-app:not(.desktop-app) .account-card form > [data-slot="button"] { @apply w-full; }
+  .site-app:not(.desktop-app) .account-recovery [data-slot="button"] { @apply text-xs text-slate-500; }
+  .site-app:not(.desktop-app) .account-card .avatar-field { @apply rounded-xl bg-slate-50; }
+  .site-app:not(.desktop-app) .account-brand { width: 112px; height: 44px; object-fit: contain; }
+  .site-app:not(.desktop-app) footer { @apply mt-8 text-xs text-slate-500; }
+  .web-gesture-modal .gesture-picker-grid { grid-template-columns: repeat(auto-fit,minmax(122px,1fr)); }
+  .web-gesture-modal .gesture-picker-card { @apply min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-foreground; }
+  .web-gesture-modal .gesture-picker-card[aria-pressed="true"] { @apply border-primary bg-blue-50; }
+  .web-gesture-modal .gesture-picker-image { width: 100%; height: 110px; object-fit: contain; }
+  .web-gesture-modal .gesture-picker-guide { @apply text-xs text-slate-500; }
+  [data-web-portal] { font-family: 'Pretendard','Malgun Gothic',system-ui,sans-serif; color: #172033; }
+
+  @media(max-width:1000px) {
+    .site-app:not(.desktop-app) .site-topbar { gap: 8px; }
+    .site-app:not(.desktop-app) .web-skill-page { grid-template-columns: 210px minmax(0,1fr); gap: 16px; }
+  }
+  @media(max-width:800px) {
+    .site-app:not(.desktop-app) .site-topbar { @apply h-auto min-h-[76px] flex-wrap py-3; }
+    .site-app:not(.desktop-app) .main-nav { @apply order-3 w-full basis-full justify-between; }
+    .site-app:not(.desktop-app) .site-topbar .brand { margin-right: auto; }
+    .site-app:not(.desktop-app) .settings-navigation { position: static; }
+    .site-app:not(.desktop-app) .web-handbook nav { position: static; }
+    .site-app:not(.desktop-app) .reaction-time > label { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  }
+  @media(max-width:700px) {
+    .site-app:not(.desktop-app) main { width: calc(100% - 32px); padding-top: 24px; }
+    .site-app:not(.desktop-app) .site-topbar { padding-inline: 16px; }
+    .site-app:not(.desktop-app) .web-skill-page { grid-template-columns: minmax(0,1fr); }
+    .site-app:not(.desktop-app) .catalog-tools { grid-template-columns: minmax(0,1fr) 110px; }
+    .site-app:not(.desktop-app) .catalog-tools > span { grid-column: 1 / -1; }
+    .site-app:not(.desktop-app) .catalog-table { max-height: none; }
+    .site-app:not(.desktop-app) .reaction-settings { padding: 18px; }
+    .site-app:not(.desktop-app) .skill-form { padding: 18px; }
+    .site-app:not(.desktop-app) .account-card { padding: 24px; }
+    .site-app:not(.desktop-app) .web-handbook .handbook-article { padding: 20px; }
+    .site-app:not(.desktop-app) :is(.web-page-heading, .web-skill-heading) h1 { font-size: 1.875rem; }
+  }
+}

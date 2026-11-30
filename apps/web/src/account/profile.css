@@ -1,0 +1,32 @@
+/* 웹은 기존 블루 테마, 설치형은 현재 선택한 라이트·다크 테마의 색을 사용한다. */
+.site-app.web-blue .account-page.profile-page .account-card {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.site-app.desktop-app .account-page.profile-page .account-card {
+  color: var(--desktop-ink);
+  background: var(--desktop-panel);
+  border-color: var(--desktop-line);
+}
+.site-app .profile-identity { margin: 1.25rem 0; text-align: left; }
+.site-app .profile-identity div { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .75rem; padding: .4rem 0; }
+.site-app .profile-identity dt { color: var(--desktop-muted, var(--muted)); }
+.site-app .profile-identity dd { margin: 0; overflow-wrap: anywhere; }
+.site-app .account-page .account-card .avatar-preview {
+  display: grid; place-items: center; inline-size: 5rem; block-size: 5rem;
+  flex: none; padding: 0; border-radius: 50%; overflow: hidden; aspect-ratio: 1;
+}
+.site-app .account-page .account-card .avatar-preview img {
+  display: block; inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: inherit;
+}
+.site-app .account-name-field { display: grid; gap: .4rem; min-width: 0; text-align: left; }
+.site-app .account-name-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.site-app .account-page .account-card .name-check {
+  width: auto; height: 100%; padding: 0 .85rem; white-space: nowrap; border-radius: 8px;
+  color: var(--desktop-ink, var(--ink)); background: var(--desktop-panel, var(--surface-soft));
+  border: 1px solid var(--desktop-line, var(--line));
+}
+.site-app .account-name-field small { color: var(--desktop-muted, var(--muted)); }
+.site-app .account-name-field [data-state="available"] { color: var(--link, #345cca); }
+.site-app .account-name-field [data-state="taken"], .site-app .account-name-field [data-state="error"] { color: var(--warning-text, #c54d68); }

@@ -1,0 +1,87 @@
+/* 카드와 홈에서 같은 작은 링크를 사용해 Mac 칩 선택 위치를 일관되게 유지한다. */
+.mac-downloads {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.mac-downloads-label {
+  color: #b8c9e8;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mac-downloads-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.mac-downloads-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 33px;
+  padding: 4px 11px;
+  border-radius: 7px;
+  border: 1px solid #6681b247;
+  background: #263d635e;
+  color: #e0eaff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.mac-downloads-links svg { flex: none; color: #9cbcff; }
+.mac-downloads-links a:hover { color: white; border-color: #769fee; background: #284475; }
+.mac-downloads-links a:focus-visible, .kk-install-panel :focus-visible {
+  outline: 2px solid #a9c7ff;
+  outline-offset: 3px;
+}
+.cy-hero .mac-downloads { margin-top: 15px; }
+.cy-hero .mac-downloads + .cy-download-meta { margin-top: 9px !important; }
+
+.web-download-page .kk-install-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: clamp(18px, 2vw, 28px);
+  color: #f1f5ff;
+  border: 1px solid #7894c444;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #192946, #121e34 72%);
+  box-shadow: 0 12px 32px #07122938;
+}
+.kk-install-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 20px; }
+.kk-install-heading > svg { color: #a8c5ff; flex: none; }
+.web-download-page .kk-install-heading h2 {
+  margin: 0; color: #f1f5ff; font-size: 20px; line-height: 1.25; letter-spacing: -.04em;
+}
+.kk-install-heading > span { margin-left: auto; font-size: 12px; color: #aebed8; font-variant-numeric: tabular-nums; }
+.kk-install-panel .kk-windows-action {
+  display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid #6486ff; border-radius: 9px; background: #315be4; color: white;
+  font-size: 15px; font-weight: 650; text-decoration: none;
+}
+.kk-install-panel .kk-windows-action:hover { background: #3866ed; }
+.kk-install-panel .mac-downloads { margin-top: 12px; justify-content: flex-start; }
+.kk-install-footer {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
+  margin-top: 18px; padding-top: 10px; border-top: 1px solid #6c87af33; color: #b5c4dd; font-size: 12px;
+}
+.kk-install-footer button {
+  display: inline-flex; align-items: center; gap: 3px; min-height: 31px; padding: 0;
+  border: 0; background: transparent; color: #b6cfff; font: inherit; font-weight: 600; cursor: pointer;
+}
+.kk-install-footer button:hover { text-decoration: underline; }
+.kk-download-notice { margin: 8px 0; font-size: 13px; color: #c4d4eb; }
+@media (pointer: coarse) {
+  .mac-downloads-links a { min-height: 42px; }
+}
+/* 두 버튼을 한 쌍으로 유지하고, 카드 폭이 좁으면 플랫폼 이름만 윗줄에 둔다. */
+.mac-downloads-links { flex-wrap: nowrap; }
+@media (max-width: 880px) {
+  .web-download-page .home-download { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 510px) {
+  .web-blue .web-download-page .home-download { padding: 18px 12px; }
+  .web-download-page .kk-install-panel { padding: 17px 14px; }
+  .mac-downloads-links a { padding-inline: 9px; }
+}

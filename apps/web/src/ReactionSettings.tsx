@@ -1,3 +1,6 @@
+import { WebSegmentedControl as SegmentedControl, WebSlider as Slider, WebSwitch as Switch } from './ui/WebUI';
+import { WebSelect } from './ui/WebUI';
+import { WebButton } from './ui/WebUI';
 import type {CSSProperties, ReactNode} from 'react';
 import {DEFAULTS, type Settings} from '../../../packages/core/src/controller';
 
@@ -39,11 +42,10 @@ export function ReactionSettings({settings, save, children}: {
       <output>{format(value)}</output>
     </div>;
     return <div className="reaction-field">
-      <label>
-        <span><b>{title}</b><small>기본값 {format(baseline)}</small></span>
-        <input aria-label={title} type="range" min={min} max={max} step={step}
-          value={value} onChange={event => save({...settings, [key]: event.target.valueAsNumber})}/>
-      </label>
+      <div className="web-range-heading"><b>{title}</b><small>기본값 {format(baseline)}</small></div>
+      <Slider thumbLabel={title} min={min} max={max} step={step}
+        value={value} label={format}
+        onChange={next => save({ ...settings, [key]: next })} />
       <div className="reaction-range-labels"><span>{left}</span><output>{format(value)}</output><span>{right}</span></div>
       <p>{hint}</p>
     </div>;
@@ -58,12 +60,12 @@ export function ReactionSettings({settings, save, children}: {
       <div className="reaction-field reaction-time">
         <label>
           <span><b>{title}</b><small>기본값 {holdLabel(baseline)}</small></span>
-          <select value={current} aria-label={title} onChange={event => save({
+          <WebSelect value={current} aria-label={title} onChange={event => save({
             ...settings,
             [key]: Number(event.target.value),
           })}>
             {choices.map(value => <option key={value} value={value}>{holdLabel(value)}</option>)}
-          </select>
+          </WebSelect>
         </label>
         <p>{hint}</p>
       </div>
@@ -74,27 +76,32 @@ export function ReactionSettings({settings, save, children}: {
     <div className="reaction-groups">
       {desktop && <section className="reaction-group reaction-presets"><h3>프리셋</h3>
         <div>{presets.map(([label, smoothing, sensitivity, handConfidence, edgeMargin]) => (
-          <button key={label} type="button" className="button secondary"
+          <WebButton key={label} type="button" className="button secondary"
             aria-pressed={settings.smoothing === smoothing && settings.sensitivity === sensitivity &&
               (settings.handConfidence ?? .6) === handConfidence && (settings.edgeMargin ?? 0) === edgeMargin}
-            onClick={() => save({ ...settings, smoothing, sensitivity, handConfidence, edgeMargin })}>{label}</button>
+            onClick={() => save({ ...settings, smoothing, sensitivity, handConfidence, edgeMargin })}>{label}</WebButton>
         ))}</div>
         <p>‘편안하게’는 손이 움직이는 범위를 줄여 화면 가장자리에 닿기 쉽게 해요.</p>
       </section>}
       <section className="reaction-group reaction-hand"><h3>사용할 손</h3>
         {desktop ? <div className="desktop-segment reaction-hand-picker" role="group" aria-label="제어 손">
-          {(['Left', 'Right'] as const).map(side => <button key={side} type="button"
+          {(['Left', 'Right'] as const).map(side => <WebButton key={side} type="button"
             aria-pressed={settings.side === side} onClick={() => save({...settings, side})}>
             {side === 'Left' ? '왼손' : '오른손'}
-          </button>)}
-        </div> : <div className="reaction-field"><label><span><b>제어 손</b><small>기본값 오른손</small></span>
-          <select aria-label="제어 손" value={settings.side} onChange={event => save({...settings, side: event.target.value as Settings['side']})}>
-            <option value="Right">오른손</option><option value="Left">왼손</option>
-          </select>
-        </label><p>커서와 한 손 제스처를 조작할 손을 고르세요.</p></div>}
-        <div className="reaction-field"><label className="reaction-switch"><input type="checkbox" checked={settings.flipLabels}
-          onChange={event => save({...settings, flipLabels: event.target.checked})}/><span><b>좌우 손 판정 반전</b><small>기본값 꺼짐</small></span></label>
-          <p>오른손을 들었는데 왼손으로 잡힐 때 켜보세요.</p></div>
+          </WebButton>)}
+        </div> : <div className="reaction-field">
+          <SegmentedControl aria-label="제어 손" fullWidth value={settings.side}
+            data={[{ value: 'Left', label: '왼손' }, { value: 'Right', label: '오른손' }]}
+            onChange={side => save({ ...settings, side: side as Settings['side'] })} />
+          <p>커서와 한 손 제스처를 조작할 손을 고르세요.</p>
+        </div>}
+        <div className="reaction-field">
+          {desktop ? <label className="reaction-switch"><input type="checkbox" checked={settings.flipLabels}
+            onChange={event => save({ ...settings, flipLabels: event.target.checked })} /><span><b>좌우 손 판정 반전</b></span></label>
+            : <Switch label="좌우 손 판정 반전" checked={settings.flipLabels}
+                onChange={checked => save({ ...settings, flipLabels: checked })} />}
+          <p>오른손을 들었는데 왼손으로 잡힐 때 켜보세요.</p>
+        </div>
       </section>
       <section className="reaction-group reaction-movement"><h3>커서 움직임</h3>
         {range('smoothing','커서 반응',.1,.85,.01,'잔잔하게','민감하게','낮출수록 손의 작은 움직임에 커서가 덜 반응해요.')}
@@ -121,9 +128,13 @@ export function ReactionSettings({settings, save, children}: {
       </section>
       <section className="reaction-group"><h3>스크롤·양손 조작</h3>
         {range('scrollSpeed','스크롤 속도',100,1200,50,'느리게','빠르게','스크롤 자세를 유지하는 동안 페이지가 움직이는 속도예요.','px/s')}
-        <div className="reaction-field"><label className="reaction-switch"><input type="checkbox" checked={settings.motion}
-          onChange={event => save({...settings, motion: event.target.checked})}/><span><b>양손 확대·축소 및 창 메뉴</b><small>기본값 켜짐</small></span></label>
-          <p>두 손을 벌리거나 모아 배율을 바꾸고, 양옆에서 두 손을 들면 창 메뉴를 열어요.</p></div>
+        <div className="reaction-field">
+          {desktop ? <label className="reaction-switch"><input type="checkbox" checked={settings.motion}
+            onChange={event => save({...settings, motion: event.target.checked})}/><span><b>양손 확대·축소 및 창 메뉴</b><small>기본값 켜짐</small></span></label>
+            : <Switch label="양손 확대·축소 및 창 메뉴" checked={settings.motion}
+                onChange={checked => save({...settings, motion: checked})} />}
+          <p>두 손을 벌리거나 모아 배율을 바꾸고, 양옆에서 두 손을 들면 창 메뉴를 열어요.</p>
+        </div>
       </section>
       </div>
     </details>

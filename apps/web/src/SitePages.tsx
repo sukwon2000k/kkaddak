@@ -1,3 +1,5 @@
+import { WebButton, WebInput } from './ui/WebUI';
+import { CheckedNameField } from './account/CheckedNameField';
 import { DesktopLoginArt } from './desktop/DesktopLoginArt';
 import { ExternalLink, UserRound, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -31,7 +33,11 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
   const [busy, setBusy] = useState(false);
   const [options, setOptions] = useState({ google: false, mail: false });
   const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsError, setOptionsError] = useState(false);
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  const [submitted, setSubmitted] = useState(false);
   const query = new URLSearchParams(location.hash.split('?')[1]);
+  const missingToken = page === 'reset' && !query.get('token');
   const desktop = window.kkaddakDesktop;
   const loginTimer = useRef<AbortController | null>(null);
   useEffect(() => () => loginTimer.current?.abort(), []);
@@ -62,12 +68,14 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
   }
   useEffect(() => {
     const request = new AbortController();
+    setOptionsLoading(true);
+    setOptionsError(false);
     api<typeof options>('/auth/options', { signal: request.signal })
-      .then(setOptions)
-      .catch(() => {})
+      .then(value => { if (!request.signal.aborted) setOptions(value); })
+      .catch(() => { if (!request.signal.aborted) setOptionsError(true); })
       .finally(() => { if (!request.signal.aborted) setOptionsLoading(false); });
     return () => request.abort();
-  }, []);
+  }, [optionsAttempt]);
   useEffect(() => {
     if (!photo) { setPhotoUrl(''); return; }
     const url = URL.createObjectURL(photo); setPhotoUrl(url);
@@ -77,7 +85,7 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
   /** 계정 양식마다 필요한 필드만 전송하고, 사진은 인증 직후 별도로 업로드합니다. */
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || submitted || missingToken) return;
     const data = new FormData(event.currentTarget);
     const fields = Object.fromEntries(data);
     setBusy(true); setMessage(''); setFailed(false);
@@ -88,15 +96,17 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
           const body = new FormData();
           body.set('nickname', user.nickname); body.set('avatar', photo);
           try { user = await api<Account>('/profile', { method: 'PATCH', body }); }
-          catch { onAccount(user); setMessage('가입했어요. 프로필 사진은 내 계정에서 다시 올려주세요.'); return; }
+          catch { onAccount(user); setSubmitted(true); setMessage('가입했어요. 프로필 사진은 내 계정에서 다시 올려주세요.'); return; }
         }
         onAccount(user); open(desktop ? 'lab' : 'settings');
       } else if (page === 'account') {
         if (photo) data.set('avatar', photo);
         onAccount(await api<Account>('/profile', { method: 'PATCH', body: data }));
+        setPhoto(null);
         setMessage('프로필을 저장했어요.');
       } else if (page === 'reset') {
         await api('/auth/reset', jsonRequest('POST', { ...fields, token: query.get('token') ?? '' }));
+        setSubmitted(true);
         setMessage('비밀번호를 변경했어요. 새 비밀번호로 로그인해주세요.');
       } else {
         const result = await api<{message: string}>(`/auth/recover/${page === 'find-id' ? 'username' : 'password'}`, jsonRequest('POST', fields));
@@ -119,7 +129,7 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
       </div>
       <label className="avatar-select">
         <Upload size={16} aria-hidden="true" /> 프로필 사진 선택
-        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
+        <WebInput type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
           const file = event.target.files?.[0];
           if (file && file.size > 4 * 1024 ** 2) {
             event.target.value = '';
@@ -133,7 +143,7 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
     </div>
   );
 
-  return <section className={`account-page ${signup ? 'signup-page' : ''} ${guestEntry ? 'desktop-sign-in' : ''}`} aria-labelledby="account-title">
+  return <section className={`account-page ${profile ? 'profile-page' : ''} ${signup ? 'signup-page' : ''} ${guestEntry ? 'desktop-sign-in' : ''}`} aria-labelledby="account-title">
     {guestEntry && <DesktopLoginArt />}
     <div className="account-card">
       {!desktop && <img className="account-brand" src={asset('brand/kkaddak-desktop-logo.png')} alt="까딱 KKADDAK"/>}
@@ -141,37 +151,50 @@ export function AccountPage({ page, account, onAccount, open, onGuestStart }: Au
       {login && <p>까딱 계정으로 로그인하고 내 설정을 불러오세요.</p>}
       {signup && <p>제스처 설정과 스킬을 계정에 저장해요.</p>}
       {page.startsWith('find-') && <p>가입할 때 사용한 이메일을 입력하세요. {page === 'find-id' ? '아이디 안내' : '비밀번호 재설정 링크'}를 보내드려요.</p>}
-      {profile && account && <p>{account.username} · {account.email}</p>}
-      <form onSubmit={submit}>
-        {desktop && avatarField}
-        {(login || signup) && <label>아이디<input name="username" autoComplete="username" required maxLength={40} pattern={signup ? '[a-zA-Z0-9_]{4,40}' : undefined} placeholder={signup ? '영문·숫자·밑줄 4자 이상' : '아이디 입력'}/></label>}
-        {(signup || page.startsWith('find-')) && <label>이메일<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="name@example.com"/></label>}
-        {(login || signup || page === 'reset') && <label>비밀번호<input name="password" type="password" minLength={login ? 1 : 8} maxLength={128} autoComplete={login ? 'current-password' : 'new-password'} required placeholder={login ? '비밀번호 입력' : '8자 이상'}/></label>}
-        {(signup || profile) && <label>닉네임<input name="nickname" minLength={2} maxLength={30} required autoComplete="nickname" defaultValue={profile ? account?.nickname : undefined}/></label>}
-        {!desktop && avatarField}
-        {login && <div className="account-recovery"><button type="button" onClick={() => open('find-id')}>아이디 찾기</button><button type="button" onClick={() => open('find-password')}>비밀번호 찾기</button></div>}
-        <button className="button primary" disabled={busy || (page.startsWith('find-') && !options.mail)}>{busy ? '처리 중…' : profile ? '프로필 저장' : page.startsWith('find-') ? '이메일 보내기' : title}</button>
-      </form>
+      {profile && account && <dl className="profile-identity">
+        <div><dt>아이디</dt><dd>{account.username}</dd></div>
+        <div><dt>이메일</dt><dd>{account.email}</dd></div>
+      </dl>}
+      {!submitted && !missingToken && <form onSubmit={submit}>
+        {(desktop || profile) && avatarField}
+        {login && <label>아이디<WebInput name="username" autoComplete="username" required maxLength={40} placeholder="아이디 입력"/></label>}
+        {signup && <CheckedNameField field="username"/>}
+        {(signup || page.startsWith('find-')) && <label>이메일<WebInput name="email" type="email" autoComplete="email" required maxLength={254} placeholder="name@example.com"/></label>}
+        {(login || signup || page === 'reset') && <label>비밀번호<WebInput name="password" type="password" minLength={login ? 1 : 8} maxLength={128} autoComplete={login ? 'current-password' : 'new-password'} required placeholder={login ? '비밀번호 입력' : '8자 이상'}/></label>}
+        {(signup || profile) && <CheckedNameField field="nickname" currentNickname={profile ? account?.nickname : undefined}/>}
+        {!desktop && !profile && avatarField}
+        {login && <div className="account-recovery"><WebButton type="button" onClick={() => open('find-id')}>아이디 찾기</WebButton><WebButton type="button" onClick={() => open('find-password')}>비밀번호 찾기</WebButton></div>}
+        <WebButton type="submit" className="button primary" disabled={busy || (page.startsWith('find-') && !options.mail)}>{busy ? '처리 중…' : profile ? '프로필 저장' : page.startsWith('find-') ? '이메일 보내기' : title}</WebButton>
+      </form>}
+      {submitted && signup && <WebButton className="button primary" onClick={() => open('account')}>내 프로필 열기</WebButton>}
+      {missingToken && <div className="account-notice">
+        <p role="alert">재설정 링크가 필요해요. 받은 이메일의 링크를 열거나 새 링크를 요청하세요.</p>
+        <WebButton className="button secondary" onClick={() => open('find-password')}>재설정 메일 요청</WebButton>
+      </div>}
       {login && query.has('error') && <p role="alert">Google 로그인을 완료하지 못했어요. 가입한 방식으로 다시 시도해주세요.</p>}
-      {page.startsWith('find-') && !options.mail && <p role="status">{optionsLoading ? '메일 서비스 연결을 확인하고 있어요.' : '계정 복구 메일 서비스가 아직 연결되지 않았어요.'}</p>}
+      {page.startsWith('find-') && !optionsError && !options.mail && <p role="status">{optionsLoading ? '메일 서비스 연결을 확인하고 있어요.' : '계정 복구 메일 서비스가 아직 연결되지 않았어요.'}</p>}
+      {optionsError && page.startsWith('find-') && <div className="account-notice">
+        <p role="status">메일 서버의 연결 상태를 확인하지 못했어요.</p>
+        <WebButton className="button secondary" onClick={() => setOptionsAttempt(value => value + 1)}>연결 다시 확인</WebButton>
+      </div>}
       {message && <p role={failed ? 'alert' : 'status'}>{message}</p>}
       {(login || signup) && <div className="account-alternatives">
         {login && onGuestStart && (
           <div className="desktop-guest-actions">
             <span>또는</span>
-            <button type="button" className="button secondary" disabled={busy} onClick={onGuestStart}>게스트로 시작</button>
+            <WebButton type="button" className="button secondary" disabled={busy} onClick={onGuestStart}>게스트로 시작</WebButton>
             <small>게스트 설정과 스킬은 이 PC에 저장돼요.</small>
           </div>
         )}
-        {options.google && desktop && <button className="button secondary" disabled={busy} onClick={()=>void googleOnDesktop()}><b className="google-g">G</b> Google로 계속하기 <ExternalLink size={14}/></button>}
+        {options.google && desktop && <WebButton className="button secondary" disabled={busy} onClick={()=>void googleOnDesktop()}><b className="google-g">G</b> Google로 계속하기 <ExternalLink size={14}/></WebButton>}
         {options.google && !desktop && <a className="button secondary" href="/api/auth/google"><b className="google-g">G</b> Google로 계속하기 <ExternalLink size={14}/></a>}
-        <button className="text-button" onClick={() => open(login ? 'signup' : 'login')}>{login ? '계정이 없나요? 회원가입' : '이미 가입했나요? 로그인'}</button>
+        <WebButton className="text-button" onClick={() => open(login ? 'signup' : 'login')}>{login ? '계정이 없나요? 회원가입' : '이미 가입했나요? 로그인'}</WebButton>
       </div>}
-      {!login && !signup && !profile && <button className="text-button" onClick={() => open('login')}>로그인으로 돌아가기</button>}
-      {profile && <button className="text-button" onClick={async () => {
+      {!login && !signup && !profile && <WebButton className="text-button" onClick={() => open('login')}>로그인으로 돌아가기</WebButton>}
+      {profile && <WebButton className="text-button" onClick={async () => {
         try { await api('/auth/logout', {method: 'POST'}); onAccount(null); open(desktop ? 'login' : 'home'); }
-        catch { setMessage('로그아웃하지 못했어요. 다시 시도해주세요.'); }
-      }}>로그아웃</button>}
+        catch { setFailed(true); setMessage('로그아웃하지 못했어요. 다시 시도해주세요.'); }
+      }}>로그아웃</WebButton>}
     </div>
   </section>;
 }

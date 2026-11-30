@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .auth import ORIGIN, auth, current_user, public_user
+from .account_names import NameCheck, account_name, duplicate_field, name_available
 from .db import MEDIA, ROOT, database
 
 app = FastAPI(title="KKADDAK")
@@ -122,10 +123,25 @@ def health():
     return {"service": "KKADDAK"}
 
 
+def mac_installer(arch: str) -> Path:
+    """허용한 두 아키텍처의 고정된 설치 파일만 배포한다."""
+    if arch not in {"arm64", "x64"}:
+        raise HTTPException(404, "지원하지 않는 Mac 기종이에요.")
+    return ROOT / "apps/desktop/release" / f"KKADDAK-mac-{arch}.dmg"
+
+
+@api.get("/download/mac/{arch}")
+def download_mac(arch: str):
+    path = mac_installer(arch)
+    if not path.is_file():
+        raise HTTPException(404, "Mac 설치 파일이 아직 등록되지 않았어요.")
+    return FileResponse(path, filename=path.name, media_type="application/x-apple-diskimage")
+
+
 @api.get("/download/status")
 def installer_status():
     path = Path(os.getenv("KKADDAK_INSTALLER_PATH", str(ROOT / "apps/desktop/release/KKADDAK-Setup.exe")))
-    return {"available": path.is_file()}
+    return {"available": path.is_file(), "mac": {arch: mac_installer(arch).is_file() for arch in ("arm64", "x64")}}
 
 
 @api.get("/download/windows")
@@ -146,12 +162,19 @@ def media(asset_id: str, user=Depends(current_user)):
     return FileResponse(MEDIA / asset["id"], media_type=asset["mime"], filename=asset["filename"], content_disposition_type="inline")
 
 
+@api.post("/profile/nickname-availability")
+def profile_availability(data: NameCheck, user=Depends(current_user)):
+    """저장된 내 닉네임은 프로필에서 계속 사용할 수 있다."""
+    if data.field != "nickname":
+        raise HTTPException(422, "닉네임만 변경할 수 있어요.")
+    with database() as cursor:
+        return {"available": name_available(cursor, data, user["id"])}
+
+
 @api.patch("/profile")
 def profile(nickname: str = Form(..., min_length=2, max_length=30), avatar: UploadFile | None = File(None),
             user=Depends(current_user)):
-    name = nickname.strip()
-    if len(name) < 2:
-        raise HTTPException(422, "닉네임을 두 글자 이상 입력해주세요.")
+    name = account_name("nickname", nickname)
     created = []
     stale = None
     try:
@@ -162,6 +185,11 @@ def profile(nickname: str = Form(..., min_length=2, max_length=30), avatar: Uplo
             cursor.execute("UPDATE users SET nickname=%s,avatar_id=%s WHERE id=%s", (name, avatar_id, user["id"]))
             if avatar:
                 stale = detach_asset(cursor, user["id"], locked["avatar_id"])
+    except pymysql.err.IntegrityError as error:
+        cleanup(created)
+        if duplicate_field(error) == "닉네임":
+            raise HTTPException(409, "이미 사용 중인 닉네임입니다.") from error
+        raise
     except BaseException:
         cleanup(created)
         raise

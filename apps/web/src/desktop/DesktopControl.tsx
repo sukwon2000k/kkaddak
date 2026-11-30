@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Camera, Check, ChevronRight, Monitor, Play, Square, VideoOff } from 'lucide-react';
 import { controlGestureName, controlPoses, type Settings } from '../../../../packages/core/src/controller';
 import { BASIC_GESTURE_CARDS } from '../BasicGestureSettings';
+import { HandLandmarks } from './DesktopLoginArt';
 import { asset } from '../SitePages';
 import type { useVision } from '../useVision';
 
@@ -68,7 +69,7 @@ export function DesktopControl({
   const live = vision.status === 'ready';
   const connecting = vision.status === 'loading';
   const canStop = running || listening || starting;
-  const step = !live ? 0 : !handVisible ? 1 : 2;
+  const step = !live ? 0 : running && !lost ? 3 : !handVisible ? 1 : 2;
   const stages = [
     ['카메라 연결', '카메라 영상을 확인해요.'],
     ['손 보여주기', '선택한 손의 손목과 손끝을 모두 보여줘요.'],
@@ -79,8 +80,8 @@ export function DesktopControl({
   return (
     <section className="desktop-control" aria-labelledby="desktop-control-title">
       <header className="desktop-work-heading">
-        <h1 id="desktop-control-title">제어</h1>
-        <p>카메라에 손을 보여주고 Windows의 커서·클릭·드래그를 손짓으로 조작하세요.</p>
+        <h1 id="desktop-control-title">{window.kkaddakDesktop?.platform === 'darwin' ? 'macOS' : 'Windows'} 제어</h1>
+        <p>카메라에 손을 보여주고 화면의 커서·클릭·드래그를 손짓으로 조작하세요.</p>
       </header>
       <div className="desktop-control-body">
         <div className="desktop-camera-column">
@@ -88,9 +89,9 @@ export function DesktopControl({
             <video ref={vision.video} autoPlay muted playsInline aria-label="카메라 영상" />
             <canvas ref={vision.canvas} hidden={!showLandmarks} aria-hidden="true" />
             {!live && <div className="desktop-camera-example">
-              <Camera size={28} strokeWidth={1.5} aria-hidden="true" />
+              <div className="desktop-hand-sample" aria-hidden="true"><HandLandmarks /></div>
               <strong>{connecting ? '카메라 연결 중' : '카메라를 연결해 주세요'}</strong>
-              <p>{connecting ? '손 인식을 준비하고 있어요.' : '연결하면 이곳에 실시간 영상이 표시돼요.'}</p>
+              <p>{connecting ? '카메라가 준비되면 손이 보이는지 확인하세요.' : '시작할 카메라를 선택하고 연결하세요.'}</p>
             </div>}
           </div>
           <div className="desktop-camera-tools">
@@ -119,6 +120,7 @@ export function DesktopControl({
         </div>
         <div className="desktop-control-side">
           <section className="desktop-control-copy" aria-label="제어 시작">
+            <h2 className="desktop-session-title">{running ? '제어 상태' : '제어 준비'}</h2>
             <div className="desktop-hand-row">
               <b id="desktop-hand-label">조작할 손</b>
               <div className="desktop-choices" role="group" aria-labelledby="desktop-hand-label">
@@ -158,12 +160,13 @@ export function DesktopControl({
               {canStop ? '제어 중지' : live ? '제어 시작' : connecting ? '카메라 연결 중…' : '카메라 연결'}
             </button>
             {vision.error && <p className="desktop-camera-error" role="alert">{vision.error}</p>}
-            {!canStop && notice.startsWith('Windows 입력을 시작하지 못했어요.') && <p role="alert">{notice}</p>}
+            {!canStop && notice.includes('입력을 시작하지 못했어요.') && <p role="alert">{notice}</p>}
             <label className="desktop-switch desktop-hide-switch">
               <Monitor size={16} /> 시작하면 창 숨기기
               <input type="checkbox" checked={hideOnStart} onChange={event => onHideChange(event.target.checked)} />
             </label>
           </section>
+        </div>
           <section className="desktop-control-summary" aria-label="현재 조작 제스처">
             <header><h2>현재 손동작</h2><button type="button" className="text-button" onClick={onSettings}>변경 <ChevronRight size={14} /></button></header>
             <ul>
@@ -171,13 +174,12 @@ export function DesktopControl({
                 const image = BASIC_GESTURE_CARDS.find(card => card.id === poses[key])?.image;
                 return <li key={key}>
                   {image && <img src={asset(`gestures/${image}`)} alt="" />}
-                  <span>{controlGestureName(poses[key])}</span><b>{label}</b>
+                  <div><b>{label}</b><span>{controlGestureName(poses[key])}</span></div>
                 </li>;
               })}
             </ul>
             <p>정지 후 클릭 목록을 열고 원하는 방향으로 옮기면 바로 실행돼요.</p>
           </section>
-        </div>
       </div>
     </section>
   );

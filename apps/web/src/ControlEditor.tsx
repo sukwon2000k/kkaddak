@@ -1,4 +1,5 @@
-import {useState, type ReactNode} from 'react';
+import { WebInput, WebButton } from './ui/WebUI';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {ArrowDown, ArrowUp, ChevronDown, List, MousePointer2, Plus, Sparkles} from 'lucide-react';
 import {
   BINDING_NAMES, CONTROL_BINDINGS, controlPoses,
@@ -12,7 +13,6 @@ import {GesturePicker, BINDING_GESTURE_CARDS, SPARE_GESTURE_CARDS} from './Gestu
 import {FUNCTIONS} from '../../../packages/core/src/catalog';
 import {DirectionalMenu} from './DirectionalMenu';
 import {SKILL_POSE_NAMES, type Skill} from './skillStorage';
-import './controlEditor.css';
 
 export type ControlEditorPanel = 'custom' | 'skills' | 'click';
 
@@ -37,28 +37,39 @@ function ActionPicker({options, value, onChange, filter = false}: {
   onChange: (id: string) => void;
   filter?: boolean;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!window.kkaddakDesktop) return;
+    // 방향을 고른 뒤 검색 또는 현재 기능에서 바로 편집을 이어갑니다.
+    const panel = panelRef.current;
+    const target = panel?.querySelector<HTMLElement>('input') ??
+      panel?.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
+      panel?.querySelector<HTMLElement>('button');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, []);
   const [query, setQuery] = useState('');
   const [grouped, setGrouped] = useState(false);
   const [group, setGroup] = useState(actionGroups[0]);
   const text = query.trim().toLowerCase();
   const shown = options.filter(option => (!grouped || option.group === group) &&
     `${option.name} ${option.shortcut ?? ''}`.toLowerCase().includes(text));
-  return <div className="control-slot-actions" role="group" aria-label="이 칸에 넣을 기능">
+  return <div ref={panelRef} className="control-slot-actions" role="group" aria-label="이 칸에 넣을 기능">
     {filter && <>
       <div className="control-picker-filters" role="group" aria-label="기능 보기 방식">
-        <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>전체 보기</button>
-        <button type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>분류별 보기</button>
+        <WebButton type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>전체 보기</WebButton>
+        <WebButton type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>분류별 보기</WebButton>
       </div>
       {grouped && <div className="control-picker-filters" role="group" aria-label="기능 분류">
-        {actionGroups.map(name => <button type="button" key={name} aria-pressed={group === name}
-          onClick={() => setGroup(name)}>{name}</button>)}
+        {actionGroups.map(name => <WebButton type="button" key={name} aria-pressed={group === name}
+          onClick={() => setGroup(name)}>{name}</WebButton>)}
       </div>}
-      <input value={query} onChange={event => setQuery(event.target.value)} placeholder="기능 이름 또는 단축키 검색" aria-label="기능 이름 또는 단축키 검색"/>
+      <WebInput value={query} onChange={event => setQuery(event.target.value)} placeholder="기능 이름 또는 단축키 검색" aria-label="기능 이름 또는 단축키 검색"/>
     </>}
     <div className="control-slot-options">
-      {filter && <button type="button" aria-pressed={!value} onClick={() => onChange('')}>비워두기</button>}
-      {shown.map(option => <button type="button" key={option.id} aria-pressed={value === option.id}
-        onClick={() => onChange(option.id)}>{option.name}</button>)}
+      {filter && <WebButton type="button" aria-pressed={!value} onClick={() => onChange('')}>비워두기</WebButton>}
+      {shown.map(option => <WebButton type="button" key={option.id} aria-pressed={value === option.id}
+        onClick={() => onChange(option.id)}>{option.name}</WebButton>)}
       {shown.length === 0 && <span>검색 결과가 없어요.</span>}
     </div>
   </div>;
@@ -148,16 +159,16 @@ export function ControlEditor({settings, extras, skills, save, openSkills, initi
 
   return <section className="control-editor panel" aria-label="조작 편집">
     {desktop && <div className="desktop-work-tabs" role="group" aria-label="편집할 조작 목록">
-      <button type="button" aria-pressed={panel === 'custom'} onClick={() => setPanel('custom')}><List size={16} /> 내 목록</button>
-      <button type="button" aria-pressed={panel === 'skills'} onClick={() => setPanel('skills')}><Sparkles size={16} /> 스킬 목록</button>
-      <button type="button" aria-pressed={panel === 'click'} onClick={() => setPanel('click')}><MousePointer2 size={16} /> 클릭 목록</button>
+      <WebButton type="button" aria-pressed={panel === 'custom'} onClick={() => setPanel('custom')}><List size={16} /> 내 목록</WebButton>
+      <WebButton type="button" aria-pressed={panel === 'skills'} onClick={() => setPanel('skills')}><Sparkles size={16} /> 스킬 목록</WebButton>
+      <WebButton type="button" aria-pressed={panel === 'click'} onClick={() => setPanel('click')}><MousePointer2 size={16} /> 클릭 목록</WebButton>
     </div>}
     <div className="control-editor-body">
       <div className="control-list-stack">
         <section hidden={desktop && panel !== 'custom'} aria-label="내 목록">
         <header className="control-list-heading">
           <div><h2>내 목록</h2><p>열기 제스처와 원형 메뉴에 넣을 기능을 정하세요.</p></div>
-          <button type="button" className="button secondary" onClick={createMenu}><Plus size={16} /> 목록 추가</button>
+          <WebButton type="button" className="button secondary" onClick={createMenu}><Plus size={16} /> 목록 추가</WebButton>
         </header>
         {!custom.length && !draft && <p className="control-list-empty">아직 만든 목록이 없어요.</p>}
         {custom.length > 0 && <ul className="control-items custom-menu-list">{custom.map(menu => <li key={menu.id}>
@@ -165,7 +176,7 @@ export function ControlEditor({settings, extras, skills, save, openSkills, initi
             <summary><span><b>{menu.name}</b><small>{CUSTOM_OPENERS.find(item => item.id === menu.gesture)?.name}</small></span><ChevronDown size={16}/></summary>
             <DirectionalMenu label={`${menu.name} 설정 미리보기`} names={namesFor(menu.items)}/>
           </details>
-          <button type="button" className="button secondary" aria-label={`${menu.name} 편집`} onClick={() => {setDraft(menu);setSlot(null);setStatus(null);}}>편집</button>
+          <WebButton type="button" className="button secondary" aria-label={`${menu.name} 편집`} onClick={() => {setDraft(menu);setSlot(null);setStatus(null);}}>편집</WebButton>
         </li>)}</ul>}
         {draft && <form className="custom-menu-form" onSubmit={event => {
           event.preventDefault();
@@ -180,12 +191,16 @@ export function ControlEditor({settings, extras, skills, save, openSkills, initi
             ? custom.map(menu => menu.id === next.id ? next : menu)
             : [...custom, next]})) {setDraft(null);setSlot(null);}
         }}>
-          <label>목록 이름<input value={draft.name} required maxLength={32} onChange={event => setDraft({...draft, name: event.target.value})}/></label>
+          <label>목록 이름<WebInput value={draft.name} required maxLength={32} onChange={event => setDraft({...draft, name: event.target.value})}/></label>
           <GesturePicker key={draft.id} label="목록 열기 제스처" value={draft.gesture} options={openerCards}
             occupied={occupied} desktopGrid onChange={gesture => setDraft({...draft, gesture})}/>
           <div className="control-direction-workspace">
           <DirectionalMenu label="내 목록 원형 배치" names={namesFor(draft.items)} highlighted={slot?.owner === 'custom' ? slot.index : undefined}
             editable={index => setSlot({owner:'custom', index})}/>
+          {desktop && <div className="desktop-slot-heading">
+            <b>{slot?.owner === 'custom' ? `${['위','오른쪽','왼쪽'][slot.index]} 칸의 기능` : '원형 메뉴 배치'}</b>
+            <p>{slot?.owner === 'custom' ? '연결할 기능을 고르세요.' : '바꿀 칸을 누르세요. 아래 칸은 취소로 고정돼요.'}</p>
+          </div>}
           {slot?.owner === 'custom' && <ActionPicker key={slot.index} filter options={ACTION_OPTIONS} value={draft.items[slot.index]}
             onChange={id => {
               const items = [...draft.items] as CustomMenu['items'];
@@ -195,20 +210,20 @@ export function ControlEditor({settings, extras, skills, save, openSkills, initi
             }}/>}
           </div>
           <div className="control-actions">
-            <button type="submit" className="button primary">목록 저장</button>
-            <button type="button" className="button secondary" onClick={() => {setDraft(null);setSlot(null);setStatus(null);}}>편집 닫기</button>
-            {custom.some(menu => menu.id === draft.id) && <button type="button" className="button danger"
+            <WebButton type="submit" className="button primary">목록 저장</WebButton>
+            <WebButton type="button" className="button secondary" onClick={() => {setDraft(null);setSlot(null);setStatus(null);}}>편집 닫기</WebButton>
+            {custom.some(menu => menu.id === draft.id) && <WebButton type="button" className="button danger"
               onClick={() => {
                 if (window.confirm(`‘${draft.name}’ 목록을 삭제할까요?`) &&
                     applyMenus({custom: custom.filter(menu => menu.id !== draft.id)})) {setDraft(null);setSlot(null);}
-              }}>목록 삭제</button>}
+              }}>목록 삭제</WebButton>}
           </div>
         </form>}
         </section>
         <section hidden={desktop && panel !== 'skills'} aria-label="스킬 목록">
         <header className="control-list-heading">
           <div><h2>스킬 목록</h2><p>열기 제스처와 스킬을 표시할 순서를 정하세요.</p></div>
-          <button type="button" className="button secondary" onClick={openSkills}>내 스킬 열기</button>
+          <WebButton type="button" className="button secondary" onClick={openSkills}>내 스킬 열기</WebButton>
         </header>
         <GesturePicker label="스킬 목록 여는 제스처" value={skillOpener} options={skillOpenerCards}
           occupied={skillOccupied} desktopGrid onChange={gesture => applyMenus({skillOpener: gesture})}/>
@@ -217,9 +232,9 @@ export function ControlEditor({settings, extras, skills, save, openSkills, initi
           const isShown = !menus?.hiddenSkills?.includes(skill.id);
           return <li key={skill.id}>
             <div><b>{skill.name}</b><small>{SKILL_POSE_NAMES[skill.gesture]}</small></div>
-            <button type="button" className="icon-button" aria-label={`${skill.name} 위로`} disabled={index === 0} onClick={() => moveSkill(index, -1)}><ArrowUp size={16}/></button>
-            <button type="button" className="icon-button" aria-label={`${skill.name} 아래로`} disabled={index === skillList.length - 1} onClick={() => moveSkill(index, 1)}><ArrowDown size={16}/></button>
-            <label className="control-toggle"><input type="checkbox" checked={isShown} aria-label={`${skill.name} 목록에 표시`}
+            <WebButton type="button" className="icon-button" aria-label={`${skill.name} 위로`} disabled={index === 0} onClick={() => moveSkill(index, -1)}><ArrowUp size={16}/></WebButton>
+            <WebButton type="button" className="icon-button" aria-label={`${skill.name} 아래로`} disabled={index === skillList.length - 1} onClick={() => moveSkill(index, 1)}><ArrowDown size={16}/></WebButton>
+            <label className="control-toggle"><WebInput type="checkbox" checked={isShown} aria-label={`${skill.name} 목록에 표시`}
               onChange={() => {
                 const hidden = menus?.hiddenSkills ?? [];
                 applyMenus({hiddenSkills: isShown ? [...hidden, skill.id] : hidden.filter(id => id !== skill.id)});
@@ -236,6 +251,10 @@ export function ControlEditor({settings, extras, skills, save, openSkills, initi
           <div className="control-direction-workspace">
           <DirectionalMenu label="클릭 목록 원형 배치" names={namesFor(clickItems)} highlighted={slot?.owner === 'click' ? slot.index : undefined}
             editable={index => setSlot({owner:'click', index})}/>
+          {desktop && <div className="desktop-slot-heading">
+            <b>{slot?.owner === 'click' ? `${['위','오른쪽','왼쪽'][slot.index]} 칸의 기능` : '원형 메뉴 배치'}</b>
+            <p>{slot?.owner === 'click' ? '연결할 기능을 고르세요.' : '바꿀 칸을 누르세요. 아래 칸은 취소로 고정돼요.'}</p>
+          </div>}
           {slot?.owner === 'click' && <ActionPicker key={slot.index} options={DEFAULT_CLICK_ITEMS.map(id => ({id,name:CLICK_NAMES[id]}))}
             value={clickItems[slot.index]} onChange={id => {swapClick(slot.index, id as ClickAction);setSlot(null);}}/>}
           </div>

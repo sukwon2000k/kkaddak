@@ -1,3 +1,4 @@
+import { WebButton } from './ui/WebUI';
 import {useEffect, useRef, useState} from 'react';
 import {Play} from 'lucide-react';
 import {videoClipFor, type VideoClip} from './skillStorage';
@@ -85,18 +86,18 @@ export function VideoClipEditor({file, value, onChange, onReady}: {
       <label>끝점 (초)<input type="range" min={0} max={duration} step="any" value={clip.end}
         onChange={event => change('end', event.currentTarget.valueAsNumber)}/></label>
       <div className="skill-actions">
-        <button type="button" className="button secondary" onClick={() => {
+        <WebButton type="button" className="button secondary" onClick={() => {
           const element = video.current!;
           element.currentTime = clip.start;
           void element.play().catch(() => setError('미리보기를 재생할 수 없어요.'));
-        }}><Play size={14}/> 구간 미리보기</button>
-        <button type="button" className="text-button" onClick={() => {
+        }}><Play size={14}/> 구간 미리보기</WebButton>
+        <WebButton type="button" className="text-button" onClick={() => {
           const element = video.current!;
           element.pause();
           window.clearTimeout(timer.current);
           element.currentTime = 0;
           onChange(videoClipFor(undefined, duration));
-        }}>처음 5초로</button>
+        }}>처음 5초로</WebButton>
       </div>
     </> : <p role="status">영상 길이를 읽는 중이에요.</p>}
   </fieldset>;

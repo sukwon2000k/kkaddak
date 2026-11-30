@@ -1,0 +1,1052 @@
+/* 웹과 웹 포털만 같은 색상 토큰을 사용합니다. 설치형 테마는 기존 스타일에서 관리합니다. */
+.site-app.web-blue,
+[data-web-portal] {
+  --background: #090f1f;
+  --foreground: #edf2ff;
+  --ink: #edf2ff;
+  --muted: #a1aec8;
+  --muted-foreground: #a1aec8;
+  --surface: #121c31;
+  --surface-soft: #18253e;
+  --surface-accent: #20365f;
+  --surface-inset: #0d162a;
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --ui-muted-background: var(--surface-soft);
+  --line: #2b3a55;
+  --edge: var(--line);
+  --border: var(--line);
+  --input: #3a4c6d;
+  --link: #9cbbff;
+  --blue: var(--link);
+  --purple: var(--link);
+  --ring: #90b2ff;
+  --primary: #315fe9;
+  --primary-foreground: #fff;
+  --secondary: var(--surface-soft);
+  --secondary-foreground: var(--ink);
+  --accent: var(--surface-accent);
+  --accent-foreground: #d9e6ff;
+  --destructive: #bb3b60;
+  --warning-text: #ffb5c8;
+  --warning-surface: #341d33;
+  --warning-line: #67354b;
+  --success-text: #9de3be;
+  color-scheme: dark;
+  color: var(--ink);
+}
+
+.site-app.web-blue {
+  position: relative;
+  isolation: isolate;
+  background: var(--background);
+}
+.web-blue:not(.home-cyber) .cy-backdrop {
+  opacity: 0.63;
+}
+.web-blue:not(.home-cyber) .cy-backdrop-light {
+  filter: saturate(0.78);
+}
+html:has(.web-blue) {
+  background: #090f1f;
+}
+.web-blue main {
+  width: min(1180px, calc(100% - 64px));
+  padding-top: clamp(30px, 5vw, 64px);
+}
+.web-blue.home-cyber main {
+  padding-top: 0;
+}
+.web-blue .site-topbar {
+  color: var(--ink);
+  background: #090f1ff2;
+  border-bottom: 1px solid #31457072;
+  backdrop-filter: blur(18px);
+}
+.web-blue :is(.brand img, .account-brand) {
+  filter: brightness(0) invert(1);
+}
+.web-blue .main-nav [data-slot="button"] {
+  color: var(--muted);
+  background: transparent;
+}
+.web-blue .main-nav [data-slot="button"]:is(:hover, [aria-current="page"]) {
+  color: var(--accent-foreground);
+  background: var(--surface-accent);
+}
+.web-blue .topbar-status [data-slot="button"] {
+  border: 1px solid var(--line);
+}
+.web-blue .site-footer {
+  padding-block: 25px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+.web-blue .site-footer .footer-brand,
+.web-blue .site-footer .footer-brand b {
+  color: #cddaff;
+}
+
+.web-blue :is(.site-page-title, .web-skill-heading) h1 {
+  color: var(--ink);
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  letter-spacing: -0.055em;
+  line-height: 1.17;
+}
+.web-blue :is(.site-page-title, .web-skill-heading) p {
+  color: var(--muted);
+  font-size: 1rem;
+  word-break: keep-all;
+}
+.web-blue :is(.site-page-title, .web-skill-heading) {
+  margin-bottom: clamp(18px, 3vw, 30px);
+}
+.web-blue .web-skill-heading {
+  margin-bottom: 0;
+}
+
+.web-blue :is(.button.primary, .main-action:not(.danger), .camera-connect) {
+  background: var(--primary);
+  border-color: #4773f2;
+  color: #fff;
+}
+.web-blue
+  :is(.button.primary, .main-action:not(.danger), .camera-connect):hover:not(
+    :disabled
+  ) {
+  background: #3a6bf5;
+}
+.web-blue .button.secondary {
+  background: var(--surface-soft);
+  border-color: var(--input);
+  color: var(--ink);
+}
+.web-blue .button.secondary:hover:not(:disabled) {
+  background: var(--surface-accent);
+  border-color: #5b7bb7;
+}
+.web-blue .button.danger {
+  background: var(--destructive);
+  border-color: var(--warning-line);
+  color: #fff;
+}
+.web-blue :is(button, a, input, select, summary):focus-visible,
+[data-web-portal] :is(button, a, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.web-blue :is(.text-button, .product-help-link, .modal-skip) {
+  color: var(--link);
+}
+.web-blue
+  :is(
+    [data-slot="input"],
+    [data-slot="native-select"],
+    .account-card input:not([type="file"]),
+    .control-slot-actions input,
+    .custom-task select
+  ) {
+  background: var(--surface-inset);
+  border-color: var(--input);
+  color: var(--ink);
+}
+.web-blue input::placeholder {
+  color: #91a2c1;
+}
+.web-blue [data-slot="native-select-icon"] {
+  color: var(--muted);
+}
+.web-blue [data-slot="slider-track"] {
+  background: #334665;
+}
+.web-blue [data-slot="slider-thumb"] {
+  background: #e1eaff;
+  border-color: var(--primary);
+}
+.web-blue [data-slot="switch"][data-state="unchecked"] {
+  background: #425473;
+}
+.web-blue
+  :is(
+    .panel,
+    .control-bar,
+    .settings-navigation,
+    .function-settings,
+    .reaction-settings,
+    .control-editor,
+    .settings-transfer-panel,
+    .web-skill-empty,
+    .account-card,
+    .handbook-article,
+    .binding-dialog,
+    .basic-binding-dialog,
+    .help-modal
+  ) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.web-blue
+  :is(
+    .panel-header,
+    .control-editor-tabs,
+    .control-list-stack > section + section,
+    .reaction-group,
+    .reaction-field + .reaction-field,
+    .handbook-article .handbook-pagination
+  ) {
+  border-color: var(--line);
+}
+.web-blue
+  :is(
+    .panel-header h2,
+    .panel-header h3,
+    .section-title h2,
+    .control-state b,
+    .control-editor-body h2,
+    .reaction-group h3
+  ) {
+  color: var(--ink);
+}
+.web-blue
+  :is(
+    .soft-tag,
+    .binding-badge,
+    .count-badge,
+    .test-badge,
+    .modal-tag,
+    .feedback-icon,
+    .control-indicator
+  ) {
+  color: var(--link);
+  background: var(--surface-accent);
+  border-color: var(--line);
+}
+.web-blue
+  :is(
+    .error-box,
+    .skill-conflict,
+    .skill-delete-confirm,
+    .toast[role="alert"]
+  ) {
+  color: var(--warning-text);
+  background: var(--warning-surface);
+  border-color: var(--warning-line);
+}
+.web-blue :is(.control-saved, .settings-transfer-success) {
+  color: var(--success-text);
+}
+.web-blue
+  :is(
+    .catalog-message,
+    .skill-message,
+    .log-footnote,
+    .recognition-result,
+    .live-feedback,
+    .shortcut-preview
+  ) {
+  color: var(--link);
+  background: var(--surface-soft);
+  border-color: var(--line);
+}
+
+/* 테스트 환경 안에서도 가상 브라우저와 카메라의 구획이 뚜렷하도록 색을 맞춥니다. */
+.web-blue .practice-tabs button,
+.web-blue .hand-select button {
+  background: var(--surface);
+  color: var(--muted);
+  border-color: var(--line);
+}
+.web-blue :is(.practice-tabs, .hand-select) button[aria-pressed="true"] {
+  background: var(--surface-accent);
+  color: var(--accent-foreground);
+  border-color: #5775b1;
+}
+.web-blue
+  :is(.hand-select, .practice-instructions li, .camera-info, .technical) {
+  background: var(--surface-inset);
+  border-color: var(--line);
+  color: var(--muted);
+}
+.web-blue
+  :is(
+    .technical summary,
+    .technical p,
+    .camera-info b,
+    .camera-info > span,
+    .privacy-note,
+    .privacy-note b,
+    .field-eyebrow,
+    .panel-meta,
+    .control-progress small
+  ) {
+  color: var(--muted);
+}
+.web-blue .practice-instructions li.current {
+  color: var(--accent-foreground);
+  background: var(--surface-accent);
+}
+.web-blue .practice-instructions > img {
+  object-fit: contain;
+  background: #ebf0fb;
+}
+.web-blue .lab-grid > .camera-panel {
+  background: var(--surface);
+}
+.web-blue .lab-grid > .test-panel,
+.web-blue .gallery-stage:not(.stage-motion) {
+  background: #0b1528;
+  border-color: var(--line);
+}
+.web-blue .test-results .manual-count,
+.web-blue .test-results > span:first-child {
+  color: var(--muted);
+}
+.web-blue :is(.browser-controls, .browser-toolbar) {
+  background: #182641;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.web-blue
+  :is(
+    .browser-tab,
+    .browser-toolbar span,
+    .practice-gallery,
+    .practice-photo-grid button
+  ) {
+  background: var(--surface-inset);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.web-blue .browser-toolbar button,
+.web-blue .practice-photo-grid button span {
+  color: var(--link);
+}
+.web-blue .practice-gallery {
+  scrollbar-color: #4d6695 var(--surface-inset);
+}
+.web-blue
+  .gallery-stage
+  :is(
+    .drag-card,
+    .drop-zone,
+    .drag-instruction,
+    .context-menu,
+    .restore-window
+  ) {
+  background: var(--surface-soft);
+  border-color: var(--input);
+  color: var(--ink);
+}
+.web-blue .gallery-stage :is(.drop-zone, .drag-instruction) :is(b, span) {
+  color: var(--link);
+}
+.web-blue .gallery-stage .drop-zone.complete {
+  border-color: #64b48e;
+}
+.web-blue :is(.window-gesture-menu, .radial-menu, .skill-wheel) {
+  background: #152441f5;
+  border-color: #426090;
+  color: var(--ink);
+}
+.web-blue :is(.radial-item, .skill-wheel li, .window-gesture-menu > div) {
+  background: var(--surface-soft);
+  border-color: var(--input);
+  color: var(--ink);
+}
+.web-blue
+  :is(
+    .radial-item.active,
+    .skill-wheel li.chosen,
+    .window-gesture-menu > div.chosen
+  ) {
+  background: var(--primary);
+  color: #fff;
+}
+.web-blue
+  :is(
+    .menu-stick-label,
+    .skill-wheel li span,
+    .window-gesture-menu p,
+    .window-gesture-menu small
+  ) {
+  color: var(--muted);
+}
+.web-blue .skill-entry-hint {
+  color: var(--link);
+}
+.web-blue .live-feedback p,
+.web-blue .live-feedback > div > span {
+  color: var(--ink);
+}
+
+/* 설정 표만 가로 스크롤되며 나머지 구성은 화면 폭에 맞게 줄어듭니다. */
+.web-blue .settings-categories button {
+  color: var(--ink);
+  min-height: 48px;
+  white-space: normal;
+}
+.web-blue
+  :is(
+    .settings-categories button small,
+    .catalog-table td small,
+    .control-editor-body p,
+    .control-items small,
+    .reaction-field p,
+    .reaction-field small,
+    .reaction-range-labels,
+    .reaction-group > p,
+    .basic-binding-default
+  ) {
+  color: var(--muted);
+}
+.web-blue
+  :is(
+    .catalog-table th,
+    .catalog-notice,
+    .catalog-table kbd,
+    .control-editor-tabs,
+    .control-slot-actions,
+    .custom-menu-form,
+    .settings-transfer-drop,
+    .control-list-empty
+  ) {
+  background: var(--surface-inset);
+  border-color: var(--line);
+  color: var(--muted);
+}
+.web-blue .catalog-table,
+.web-blue .log-table-wrap {
+  overflow: auto;
+  scrollbar-color: #4b6697 var(--surface);
+}
+.web-blue .catalog-table td {
+  color: var(--ink);
+  border-color: var(--line);
+}
+.web-blue .catalog-table tr:hover td {
+  background: var(--surface-soft);
+}
+.web-blue
+  :is(
+    .catalog-tabs,
+    .control-editor-tabs,
+    .control-slot-options,
+    .control-picker-filters
+  )
+  button,
+.web-blue .catalog-table .web-binding-button {
+  color: var(--ink);
+  background: var(--surface-soft);
+  border-color: var(--input);
+}
+.web-blue
+  :is(
+    .catalog-tabs,
+    .control-editor-tabs,
+    .control-slot-options,
+    .control-picker-filters
+  )
+  button:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--surface-accent);
+  border-color: #557abd;
+  color: var(--accent-foreground);
+}
+.web-blue
+  :is(
+    .control-fields label,
+    .custom-menu-form > label,
+    .control-items li > div,
+    .custom-menu-summary,
+    .reaction-field label > span,
+    .reaction-range-labels output
+  ) {
+  color: var(--ink);
+}
+.web-blue .settings-transfer-panel {
+  --desktop-muted: var(--muted);
+  --desktop-line: var(--line);
+  --desktop-surface: var(--surface);
+  --desktop-soft: var(--surface-inset);
+  --desktop-accent: var(--link);
+  padding: clamp(16px, 2vw, 24px);
+  min-width: 0;
+}
+.web-blue .settings-transfer-icon {
+  color: var(--link);
+  background: var(--surface-accent);
+}
+.web-blue .settings-transfer-drop[data-dragging="true"] {
+  background: var(--surface-accent);
+  border-color: var(--ring);
+}
+.web-blue
+  .reaction-settings
+  :is([data-slot="slider"], [data-slot="native-select-wrapper"]) {
+  min-width: 0;
+}
+.web-blue
+  :is(.gesture-library article, .spare-grid article, .gesture-picker-detail) {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.web-blue .gesture-picker-card,
+[data-web-portal] .gesture-picker-card {
+  background: var(--surface-soft);
+  border-color: var(--input);
+  color: var(--ink);
+}
+.web-blue .gesture-picker-card:is(:hover, [aria-pressed="true"]),
+[data-web-portal] .gesture-picker-card:is(:hover, [aria-pressed="true"]) {
+  background: var(--surface-accent);
+  border-color: var(--ring);
+  color: var(--ink);
+}
+.web-blue .gesture-picker-card.is-occupied,
+[data-web-portal] .gesture-picker-card.is-occupied {
+  color: var(--muted);
+  background: var(--surface-inset);
+}
+.web-blue .gesture-picker-rail,
+[data-web-portal] {
+  scrollbar-color: #49648f var(--surface);
+}
+.web-blue :is(.gesture-picker-bar, .gesture-card-status, .gesture-card-usage),
+[data-web-portal]
+  :is(.gesture-picker-guide, .gesture-card-status, .gesture-card-usage) {
+  color: var(--muted);
+}
+.web-blue .gesture-picker-actions button {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-web-portal] [data-slot="dialog-description"] {
+  color: var(--muted);
+}
+
+/* 스킬 편집·설명서·계정·설치 페이지에 공통 표면색과 본문 위계를 적용합니다. */
+.web-blue
+  :is(
+    .skill-note,
+    .skill-file small,
+    .skill-list small,
+    .skill-empty,
+    .handbook-intro,
+    .handbook-steps p,
+    .handbook-facts dd,
+    .handbook-gestures p,
+    .account-card > p,
+    .account-recovery button
+  ) {
+  color: var(--muted);
+}
+.web-blue
+  :is(
+    .skill-empty,
+    .skill-file,
+    .skill-list li,
+    .video-clip,
+    .handbook-facts > div,
+    .handbook-gestures > section,
+    .handbook-directions > div,
+    .account-card .avatar-field,
+    .avatar-preview,
+    .avatar-select
+  ) {
+  background: var(--surface-soft);
+  border-color: var(--line);
+}
+.web-blue
+  :is(
+    .skill-form textarea,
+    .skill-form select,
+    .video-clip legend,
+    .video-clip .video-clip-times,
+    .video-clip-times span,
+    .handbook-gestures h3,
+    .handbook-steps h3,
+    .handbook-directions dt,
+    .handbook-facts dt,
+    .account-card .avatar-select
+  ) {
+  color: var(--ink);
+}
+.web-blue .skill-list li[data-selected="true"],
+.web-blue .web-skill-row:hover {
+  background: var(--surface-accent);
+  border-color: #4d6da8;
+}
+.web-blue .handbook-steps li::before,
+.web-blue
+  :is(
+    .handbook-tip,
+    .handbook-article kbd,
+    .help-hint,
+    .help-steps div > span,
+    .help-hint > span
+  ) {
+  color: var(--link);
+  background: var(--surface-accent);
+  border-color: var(--line);
+}
+.web-blue .web-handbook nav {
+  padding: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.web-blue .web-handbook nav button {
+  color: var(--muted);
+  white-space: normal;
+  height: auto;
+  min-height: 42px;
+}
+.web-blue .web-handbook nav button:is(:hover, [aria-current]) {
+  color: var(--ink);
+  background: var(--surface-accent);
+}
+.web-blue .web-handbook .handbook-pagination {
+  margin-top: 25px;
+}
+.web-blue .account-page {
+  min-height: min(64rem, calc(100svh - 200px));
+}
+.web-blue .account-card {
+  margin-inline: auto;
+  min-width: 0;
+  box-shadow: 0 20px 60px #04091770;
+}
+.web-blue .account-card .text-button {
+  color: var(--link);
+}
+.web-blue .account-card [role="alert"] {
+  background: var(--warning-surface);
+  color: var(--warning-text);
+  border-color: var(--warning-line);
+}
+.web-blue .account-card [role="status"] {
+  color: var(--link);
+}
+.web-blue .account-card input:not([type="file"])::placeholder {
+  color: #91a2c1;
+}
+.web-blue .product-download-card {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: #46659f;
+}
+.web-blue .product-download-card :is(p, span.text-slate-500) {
+  color: var(--muted);
+}
+.web-blue .product-download-card .bg-blue-50 {
+  background: var(--surface-accent);
+  color: var(--link);
+}
+.web-blue .product-download-card [data-slot="separator"] {
+  background: var(--line);
+}
+.web-blue .web-download-page .home-install-steps li {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.web-blue .web-download-page .home-install-steps p {
+  color: var(--muted);
+}
+.web-blue .logs-panel :is(th, .empty-state > span, .source-tag) {
+  background: var(--surface-soft);
+  color: var(--link);
+}
+.web-blue .logs-panel :is(td, th) {
+  border-color: var(--line);
+}
+.web-blue .logs-panel :is(td, .empty-state h3) {
+  color: var(--ink);
+}
+.web-blue .logs-panel .empty-state p {
+  color: var(--muted);
+}
+
+@media (max-width: 800px) {
+  .web-blue main {
+    width: calc(100% - 40px);
+  }
+  .web-blue .settings-navigation {
+    position: static;
+  }
+}
+@media (max-width: 560px) {
+  .web-blue main {
+    width: calc(100% - 32px);
+    padding-top: 25px;
+  }
+  .web-blue .site-topbar {
+    padding-inline: 16px;
+    gap: 8px;
+  }
+  .web-blue .site-topbar .brand {
+    min-width: 72px;
+  }
+  .web-blue .site-topbar .brand img {
+    width: 72px;
+    height: 32px;
+  }
+  .web-blue .topbar-status {
+    gap: 6px;
+    flex-wrap: nowrap;
+    margin-left: auto;
+  }
+  .web-blue .topbar-status [data-slot="button"] {
+    font-size: 12px;
+    padding: 7px 9px;
+    min-height: 36px;
+  }
+  .web-blue .main-nav [data-slot="button"] {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .web-blue .web-handbook nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .web-blue .web-handbook nav [data-slot="button"] {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .web-blue .catalog-tools {
+    grid-template-columns: minmax(0, 1fr) minmax(90px, 0.7fr);
+  }
+  .web-blue .control-actions {
+    gap: 8px;
+    width: 100%;
+  }
+  .web-blue .practice-tabs button {
+    flex: 1 1 135px;
+  }
+  .web-blue .account-page,
+  .web-blue .signup-page {
+    padding-inline: 0;
+    min-height: auto;
+  }
+  .web-blue .web-skill-page .skill-files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 브라우저 기본 버튼 배경과 이전 테마의 흰 표면을 정리합니다. */
+.web-blue [data-slot="button"][data-variant="ghost"]:not(.button) {
+  background: transparent;
+}
+.web-blue [data-slot="button"][data-variant="ghost"]:not(.button):hover {
+  background: var(--surface-accent);
+}
+.web-blue .web-handbook nav [data-slot="button"][aria-current],
+.web-blue .main-nav [data-slot="button"][aria-current="page"] {
+  background: var(--surface-accent);
+  color: var(--ink);
+}
+.web-blue .settings-categories [aria-pressed="true"] {
+  background: var(--surface-accent);
+  color: var(--ink);
+}
+.web-blue .catalog-table {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.web-blue .catalog-table tbody tr:nth-child(even) td {
+  background: #151f34;
+}
+.web-blue .catalog-table tbody tr:hover td {
+  background: var(--surface-soft);
+}
+.web-blue
+  :is(
+    .catalog-tools > span,
+    .held-badge,
+    .hand-diagnostics,
+    .log-actions,
+    .test-results b
+  ) {
+  color: var(--muted);
+}
+.web-blue .held-badge {
+  background: var(--surface-inset);
+  border-color: var(--line);
+}
+.web-blue :is(.panel-header, .practice-browser) svg {
+  color: var(--link);
+}
+.web-blue [data-slot="tabs-list"] {
+  color: var(--muted);
+  background: var(--surface-inset);
+  border-color: var(--line);
+}
+.web-blue [data-slot="tabs-trigger"] {
+  background: transparent;
+  color: var(--muted);
+}
+.web-blue [data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--ink);
+  background: var(--surface-accent);
+  border-color: #5274ae;
+}
+.web-blue :is(.gesture-picker, .gesture-picker-guide, .gesture-usage) {
+  color: var(--muted);
+}
+.web-blue
+  :is(.gesture-picker-dialog, .gesture-picker-dialog-header, .gesture-usage),
+[data-web-portal] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.web-blue .gesture-picker-dialog::backdrop {
+  background: #050918c9;
+}
+.web-blue :is(.gesture-picker-dialog-header, .gesture-usage-heading) button {
+  background: var(--surface-soft);
+  color: var(--ink);
+  border-color: var(--input);
+}
+.web-blue
+  :is(
+    .gesture-reference p,
+    .spare-grid p,
+    .spare-grid small,
+    .catalog-empty,
+    .spare-practice-body p
+  ) {
+  color: var(--muted);
+}
+.web-blue :is(.gesture-reference img, .handbook-gestures img, .spare-grid img) {
+  border-radius: 6px;
+  background: #eef2fa;
+}
+.web-blue .web-handbook .handbook-article li {
+  color: var(--ink);
+}
+.web-blue
+  :is(.product-help-link, .product-download-card [data-variant="link"]):hover {
+  color: #c6dcff;
+}
+.web-blue .product-download-card [data-variant="link"] {
+  background: transparent;
+  color: var(--link);
+}
+.web-blue .web-download-page .home-download {
+  background:
+    radial-gradient(ellipse at 94% 15%, #233f7a70, transparent 70%), #121c32;
+  border: 1px solid #3c5482;
+  margin-top: 0;
+}
+.web-blue .web-download-page .home-hero-copy h1 {
+  color: var(--ink);
+}
+.web-blue .web-download-page .home-description {
+  color: var(--muted);
+}
+.web-blue .web-download-page .home-install-steps li {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.web-blue .product-download-card {
+  box-sizing: border-box;
+  width: 100%;
+}
+.web-blue .motion-status {
+  background: #152441;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.web-blue .motion-status :is(b, small) {
+  color: var(--ink);
+}
+.web-blue .desktop-controls {
+  background: #152441;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.web-blue .desktop-controls :is(label, p, button),
+.web-blue .motion-legend {
+  color: var(--muted);
+}
+.web-blue .desktop-controls button {
+  background: var(--surface-soft);
+  border-color: var(--line);
+}
+.web-blue .log-table-wrap table {
+  background: var(--surface);
+}
+
+@media (max-width: 700px) {
+  /* 모바일에서는 각 항목의 연결 버튼까지 한 화면 폭에서 읽을 수 있게 표를 접습니다. */
+  .web-blue .catalog-table table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .web-blue .catalog-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .web-blue .catalog-table tbody {
+    display: block;
+  }
+  .web-blue .catalog-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px;
+    gap: 5px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .web-blue .catalog-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .web-blue .catalog-table tbody tr td {
+    padding: 3px;
+    background: transparent;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .web-blue .catalog-table tbody td:nth-child(2) {
+    align-self: start;
+    text-align: right;
+  }
+  .web-blue .catalog-table tbody td:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .web-blue .catalog-table .web-binding-button {
+    min-width: 0;
+  }
+  .web-blue .catalog-table kbd {
+    white-space: normal;
+  }
+}
+
+/* 가상 창과 손 모양 그림은 각각 읽기 좋은 배경 위에 놓습니다. */
+.web-blue :is(.gesture-picker-image, .gesture-reference img),
+[data-web-portal] .gesture-picker-image {
+  background: #edf2fc;
+}
+.web-blue .stage-motion.gallery-stage {
+  background: radial-gradient(ellipse at 50% 30%, #243e70, #111e38 78%);
+  border-color: var(--line);
+}
+.web-blue .motion-status > span {
+  color: var(--link);
+}
+.web-blue .motion-space .mock-window {
+  background: #182a4e;
+  border-color: #4a69a0;
+}
+.web-blue .mock-window .window-bar {
+  background: #0e1a30;
+  color: #bdcdef;
+  border-color: var(--line);
+}
+.web-blue .mock-window .window-content {
+  background: radial-gradient(ellipse at 100% 100%, #27498d, transparent 74%);
+  color: var(--ink);
+}
+.web-blue .window-content :is(strong, .window-eyebrow) {
+  color: #e1ebff;
+}
+.web-blue .sun-art span {
+  color: #79a5ff;
+}
+.web-blue .sun-art i {
+  background: #416ce1;
+}
+.web-blue .sun-art b {
+  background: #94b4ff;
+}
+.web-blue
+  :is(.practice-tabs, .hand-select)
+  [data-variant="ghost"][aria-pressed="true"]:not(.button) {
+  color: var(--ink);
+  background: var(--surface-accent);
+}
+.web-blue .hand-select button {
+  white-space: nowrap;
+}
+.web-blue .log-footnote {
+  font-size: 0.83rem;
+}
+
+@media (max-width: 560px) {
+  /* 한 줄에 손 선택과 카메라 연결을 억지로 넣지 않아 버튼 이름이 갈라지지 않습니다. */
+  .web-blue .control-bar .control-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .web-blue .control-actions .hand-select {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .web-blue .control-actions .main-action {
+    width: 100%;
+  }
+  .web-blue .settings-categories button span {
+    word-break: keep-all;
+  }
+  .web-blue .settings-categories button small {
+    display: none;
+  }
+  .web-blue .site-page-title .section-actions {
+    width: 100%;
+  }
+  .web-blue .site-page-title .section-actions > span {
+    font-size: 0.84rem;
+  }
+  .web-blue .web-download-page .home-install-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 키보드로 이동할 때 헤더의 메뉴를 건너뛰고 현재 페이지부터 읽을 수 있습니다. */
+.web-blue .web-skip-link {
+  position: fixed;
+  z-index: 100;
+  left: 1rem;
+  top: .5rem;
+  padding: .65rem 1rem;
+  border-radius: .5rem;
+  background: #152a65;
+  color: white;
+  transform: translateY(-160%);
+}
+.web-blue .web-skip-link:focus { transform: translateY(0); }
+.web-blue .settings-load-status,
+.web-blue .account-notice {
+  display: grid;
+  justify-items: start;
+  gap: .75rem;
+  padding: 1rem;
+  border-inline-start: 3px solid #385fe4;
+  background: #f2f5ff;
+  color: #293957;
+}
+.web-blue .settings-load-status p,
+.web-blue .account-notice p { margin: 0; }
+
+@media (max-width: 560px) {
+  .web-blue .web-skill-row,
+  .web-blue .skill-library li,
+  .web-blue .settings-content,
+  .web-blue .handbook-article { min-width: 0; }
+  .web-blue .web-skill-row b,
+  .web-blue .account-card p,
+  .web-blue .skill-upload strong { overflow-wrap: anywhere; }
+  .web-blue .main-nav [data-slot="button"],
+  .web-blue .topbar-status [data-slot="button"] { min-height: 44px; }
+}

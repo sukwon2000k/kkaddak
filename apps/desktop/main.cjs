@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, globalShortcut, ipcMain, session, shell, Tray, Menu, screen } = require('electron');
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, session, shell, Tray, Menu, screen, systemPreferences, nativeImage } = require('electron');
 const { spawn } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
@@ -54,13 +54,18 @@ function stop(notify = false) {
 
 /** OS 입력은 Windows의 고정 보조 프로세스에 넘기고, 준비 확인 전에 제어를 켜지 않습니다. */
 function prepareInput() {
-  if (process.platform !== 'win32') return Promise.resolve(false);
+  if (!['win32', 'darwin'].includes(process.platform)) return Promise.resolve(false);
   if (ready) return ready;
-  const source = readFileSync(join(__dirname, 'windows-input', 'input.ps1'), 'utf8');
-  const encoded = Buffer.from(source, 'utf16le').toString('base64');
-  helper = spawn('powershell.exe', ['-NoProfile','-NonInteractive','-EncodedCommand',encoded], {
-    windowsHide: true, stdio: ['pipe','pipe','ignore'],
-  });
+  const options = { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] };
+  if (process.platform === 'darwin') {
+    if (!systemPreferences.isTrustedAccessibilityClient(true)) return Promise.resolve(false);
+    // 손쉬운 사용을 허용한 뒤에만 서명된 앱 번들 안의 입력 도구를 실행한다.
+    helper = spawn(join(process.resourcesPath, 'mac-input'), [], options);
+  } else {
+    const source = readFileSync(join(__dirname, 'windows-input', 'input.ps1'), 'utf8');
+    const encoded = Buffer.from(source, 'utf16le').toString('base64');
+    helper = spawn('powershell.exe', ['-NoProfile','-NonInteractive','-EncodedCommand',encoded], options);
+  }
   helper.stdin.on('error', () => stop(true));
   const processHandle = helper;
   ready = new Promise(resolve => {
@@ -103,8 +108,11 @@ async function startApp() {
   await profile.clearStorageData({ storages: ['cookies'] });
   profile.setPermissionCheckHandler((_contents, permission, origin) => permission === 'media' && origin === site.origin);
   profile.setPermissionRequestHandler((contents, permission, callback, details) => {
-    callback(contents === win?.webContents && permission === 'media' &&
-      new URL(details.requestingUrl).origin === site.origin && !details.mediaTypes?.includes('audio'));
+    const trusted = contents === win?.webContents && permission === 'media' &&
+      new URL(details.requestingUrl).origin === site.origin && !details.mediaTypes?.includes('audio');
+    if (trusted && process.platform === 'darwin') {
+      systemPreferences.askForMediaAccess('camera').then(callback, () => callback(false));
+    } else callback(trusted);
   });
   const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
   const initial = fitWindow({
@@ -145,14 +153,17 @@ async function startApp() {
   });
   win.on('close', () => stop());
 
-  if (process.platform === 'win32') {
+  if (['win32', 'darwin'].includes(process.platform)) {
     overlay = createOverlay(site.origin, profile, (id, reason) => {
       if (!win.isDestroyed()) win.webContents.send('control:media-done', id, reason);
     }, () => stop(true));
     const icon = app.isPackaged
       ? join(process.resourcesPath, 'kkaddak.ico')
       : join(__dirname, 'installer', 'kkaddak.ico');
-    tray = new Tray(icon);
+    const trayIcon = process.platform === 'darwin'
+      ? nativeImage.createFromPath(join(process.resourcesPath, 'tray.png')).resize({height: 18})
+      : icon;
+    tray = new Tray(trayIcon);
     tray.setToolTip('까딱 KKADDAK');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: '까딱 열기', click: showWindow },
@@ -286,6 +297,7 @@ async function startApp() {
     if (helper?.stdin.writable) helper.stdin.end('quit\n');
     site.close();
   });
+  if (process.platform === 'darwin') app.on('activate', showWindow);
   await win.loadURL(site.origin + '/#login');
 }
 

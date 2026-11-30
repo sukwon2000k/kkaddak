@@ -1,0 +1,62 @@
+{
+  "retrieved": "2026-11-26",
+  "components": [
+    {
+      "component": "button",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/button.tsx",
+      "sha": "e3345d985d14c33e3cb9d8c45cf973807326c944"
+    },
+    {
+      "component": "input",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/input.tsx",
+      "sha": "ddb9b315e34245addded54b1848bb32c80c418cc"
+    },
+    {
+      "component": "dialog",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx",
+      "sha": "ccadf4a85bf6398d52314b112600f796fc97db97"
+    },
+    {
+      "component": "slider",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/slider.tsx",
+      "sha": "f1a421ef3f90344dac8b53d92e58ba7d2ae0cd13"
+    },
+    {
+      "component": "switch",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/switch.tsx",
+      "sha": "c45932afe4e484c900aa916e81d0e0d67137bedc"
+    },
+    {
+      "component": "tabs",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx",
+      "sha": "6e174747a509f8a906ce9cfb27bc2c7603f2b6b5"
+    },
+    {
+      "component": "badge",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/badge.tsx",
+      "sha": "1a94cc539326e26227271a0b3599be99e0e55fb6"
+    },
+    {
+      "component": "card",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/card.tsx",
+      "sha": "6aebd4cf612dfa24d40ffdf357c6f6363e144d6a"
+    },
+    {
+      "component": "separator",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/separator.tsx",
+      "sha": "6a553b978c11cf82c93817b2d0dde1db0e555835"
+    },
+    {
+      "component": "native-select",
+      "source": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/native-select.tsx",
+      "sha": "9ddba6b7fcddda52d9c4fc969cd910b929e7aec7"
+    }
+  ],
+  "local_changes": [
+    "cn import를 @/lib/utils로 변경",
+    "registry import를 @/components/ui로 변경",
+    "주요 역할을 한국어 주석으로 설명",
+    "Dialog 닫기 문구 한국어 처리",
+    "Slider thumbLabel과 thumbValueText 속성 추가"
+  ]
+}

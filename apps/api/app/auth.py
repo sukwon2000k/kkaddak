@@ -22,6 +22,7 @@ from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2.id_token import verify_oauth2_token
 from pydantic import BaseModel, Field
 
+from .account_names import NameCheck, account_name, duplicate_field, name_available
 from .db import database
 
 auth = APIRouter(prefix="/auth")
@@ -134,19 +135,28 @@ def options():
     return {"google": bool(GOOGLE_ID and GOOGLE_SECRET), "mail": bool(SMTP)}
 
 
+@auth.post("/availability")
+def availability(data: NameCheck, request: Request):
+    """회원가입 양식에서 아이디 또는 닉네임 한 개의 사용 가능 여부를 확인한다."""
+    rate_limit(request, "name-check", 90)
+    with database() as cursor:
+        return {"available": name_available(cursor, data)}
+
+
 @auth.post("/signup", status_code=201)
 def signup(data: Signup, request: Request, response: Response):
     rate_limit(request, "signup", 8)
-    user = dict(id=str(uuid4()), username=data.username.lower(), email=data.email.lower(),
-                nickname=data.nickname.strip(), avatar_id=None)
-    if len(user["nickname"]) < 2:
-        raise HTTPException(422, "닉네임을 두 글자 이상 입력해주세요.")
+    user = dict(id=str(uuid4()), username=account_name("username", data.username), email=data.email.lower(),
+                nickname=account_name("nickname", data.nickname), avatar_id=None)
     try:
         with database() as cursor:
             cursor.execute("INSERT INTO users (id,username,email,nickname,password_hash) VALUES (%s,%s,%s,%s,%s)",
                            (user["id"], user["username"], user["email"], user["nickname"], hash_password(data.password)))
     except pymysql.err.IntegrityError as error:
-        raise HTTPException(409, "이미 사용 중인 아이디 또는 이메일이에요.") from error
+        field = duplicate_field(error)
+        if field:
+            raise HTTPException(409, f"이미 사용 중인 {field}입니다.") from error
+        raise
     make_session(response, user["id"], request.cookies.get(SESSION, ""))
     return public_user(user)
 
@@ -269,9 +279,22 @@ def google_finish(request: Request, code: str = "", state: str = ""):
                 user_id = existing["id"]
             else:
                 user_id = str(uuid4())
-                cursor.execute(
-                    "INSERT INTO users (id,username,email,nickname,google_subject) VALUES (%s,%s,%s,%s,%s)",
-                    (user_id, f"google_{user_id[:12].replace('-', '')}", email, str(claims.get("name") or "까딱 사용자")[:30], subject))
+                # Google 표시 이름은 중복될 수 있다. 최초 가입 때만 짧은 접미사를 붙인다.
+                base = str(claims.get("name") or "").strip()[:30]
+                if len(base) < 2:
+                    base = "까딱 사용자"
+                nickname = base
+                for attempt in range(3):
+                    try:
+                        cursor.execute(
+                            "INSERT INTO users (id,username,email,nickname,google_subject) VALUES (%s,%s,%s,%s,%s)",
+                            (user_id, f"google_{user_id[:12].replace('-', '')}", email, nickname, subject),
+                        )
+                        break
+                    except pymysql.err.IntegrityError as error:
+                        if duplicate_field(error) != "닉네임" or attempt == 2:
+                            raise
+                        nickname = f"{base[:23]}_{secrets.token_hex(3)}"
     except (httpx.HTTPError, ValueError, KeyError, pymysql.err.IntegrityError):
         # 기존 비밀번호 계정은 이메일만 같다는 이유로 자동 연결하지 않습니다.
         return failure

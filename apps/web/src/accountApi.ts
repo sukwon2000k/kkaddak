@@ -9,17 +9,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch('/api' + path, { ...init, credentials: 'same-origin' });
-  } catch {
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
     throw new ApiError(0, '서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.');
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    const detail = typeof body.detail === 'string' ? body.detail : response.status === 422
+    const detail = typeof body?.detail === 'string' ? body.detail : response.status === 422
       ? '입력 형식을 확인해주세요.' : '서버에 연결하지 못했어요.';
     throw new ApiError(response.status, detail);
   }
   if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  // 정적 호스트가 API 요청에 HTML을 돌려주는 경우에도 복구 가능한 안내를 표시합니다.
+  try {
+    return await response.json() as T;
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new ApiError(response.status, '서버 응답을 읽을 수 없어요. 잠시 후 다시 시도해주세요.');
+  }
 }
 
 export function jsonRequest(method: string, value: unknown): RequestInit {

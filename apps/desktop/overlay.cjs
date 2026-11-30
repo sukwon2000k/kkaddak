@@ -24,6 +24,9 @@ function createOverlay(origin, profile, onMediaDone, onFailure) {
     },
   });
   window.setIgnoreMouseEvents(true);
+  if (process.platform === 'darwin') {
+    window.setVisibleOnAllWorkspaces(true, {visibleOnFullScreen: true, skipTransformProcessType: true});
+  }
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   let ready = false;

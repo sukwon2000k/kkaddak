@@ -1,3 +1,4 @@
+import { WebButton } from './ui/WebUI';
 import { SettingsTransfer } from './SettingsTransfer';
 import { Handbook } from './desktop/Handbook';
 import { holdLabel, holdTime } from '../../../packages/core/src/gestureTiming';
@@ -19,8 +20,9 @@ import { ACTION_OPTIONS, DEFAULT_CLICK_ITEMS, DEFAULT_SKILL_OPENER, SKILL_OPENER
 import { FUNCTIONS, readBindings } from '../../../packages/core/src/catalog';
 import type { Hand, ExtraBinding } from '../../../packages/core/src/controller';
 import { ApiError, api, jsonRequest, type Account } from './accountApi';
-import { AccountPage, WindowsMark, asset, type TestMode } from './SitePages';
+import { AccountPage, asset, type TestMode } from './SitePages';
 import { DownloadPage, HomePage } from './homepage/HomePage';
+import { HomeBackdrop } from './homepage/components/HomeBackdrop';
 import { PracticeGallery, PRACTICE_STEPS } from './PracticeGallery';
 import { useDesktopMedia } from './desktop/useDesktopMedia';
 import { DesktopHeader } from './desktop/DesktopHeader';
@@ -28,6 +30,8 @@ import { DesktopSidebar } from './desktop/DesktopSidebar';
 import { DesktopControl } from './desktop/DesktopControl';
 import './desktopBridge';
 const ROUTES = ['home','lab','skills','guide','settings','logs','download','login','signup','find-id','find-password','reset','account','desktop-linked'];
+// 세 화면은 같은 카메라 입력을 사용하므로 화면 사이를 이동할 때 연결을 유지합니다.
+const CAMERA_PAGES = ['lab', 'skills', 'settings'];
 const ACCOUNT_ROUTES = ['login','signup','find-id','find-password','reset','account'];
 function currentPage() {
   const route = location.hash.slice(1).split('?')[0];
@@ -58,7 +62,8 @@ function saveFile(name: string, data: string, type = 'application/json') {
 /** 웹 테스트 어댑터와 UI입니다. 입력 대상은 stage 내부로 제한됩니다. */
 export default function App() {
   const desktop = window.kkaddakDesktop;
-  const [dark, setDark] = useState(() => Boolean(desktop) && localStorage.getItem('kkaddak.desktop.theme') === 'dark');
+  const systemName = desktop?.platform === 'darwin' ? 'macOS' : 'Windows';
+  const [dark, setDark] = useState(() => Boolean(desktop) && localStorage.getItem('kkaddak.desktop.theme') !== 'light');
   useEffect(() => {
     if (!desktop) return;
     localStorage.setItem('kkaddak.desktop.theme', dark ? 'dark' : 'light');
@@ -72,7 +77,12 @@ export default function App() {
   const [starting, setStarting] = useState(false);
   const startAttempt = useRef(0);
   const [sync, setSync] = useState('');
-  const [cloudReady, setCloudReady] = useState(false);
+  const [settingsOwner, setSettingsOwner] = useState<string | null>(null);
+  const cloudReady = !!account && settingsOwner === account.id;
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [saveAttempt, setSaveAttempt] = useState(0);
+  const [syncError, setSyncError] = useState<'load' | 'save' | null>(null);
+  const [skillAttempt, setSkillAttempt] = useState(0);
   const desktopSignalAt = useRef(0);
   const remoteSnapshot = useRef('');
   const saveSequence = useRef<Promise<unknown>>(Promise.resolve());
@@ -146,6 +156,8 @@ export default function App() {
   }, []);
 
   const accountId = account?.id;
+  const saveOwner = useRef(accountId);
+  saveOwner.current = accountId;
   const desktopMode = accountId ? 'account' : guest ? 'guest' : null;
 
   function startGuest() {
@@ -158,27 +170,44 @@ export default function App() {
     setAccount(user);
   }
 
+  // 미디어는 손동작 실행 또는 편집에 처음 진입할 때 읽습니다. 홈 방문만으로 영상 전체를 받지 않습니다.
+  const [mediaRequested, setMediaRequested] = useState(false);
   useEffect(() => {
+    if (CAMERA_PAGES.includes(nav)) setMediaRequested(true);
+  }, [nav]);
+
+  useEffect(() => {
+    if (!mediaRequested || accountLoading) return;
     let cancelled = false;
-    setSkillLoad('loading'); setSkills([]); setCloudReady(false); setSync('');
+    setSkillLoad('loading');
+    setSkills([]);
     (accountId ? loadAccountSkills() : loadSkills()).then(items => {
       if (!cancelled) { setSkills(items); setSkillLoad('ready'); }
     }).catch(() => { if (!cancelled) setSkillLoad('error'); });
+    return () => { cancelled = true; };
+  }, [mediaRequested, accountLoading, accountId, skillAttempt]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSettingsOwner(null);
+    setSync('');
+    setSyncError(null);
     if (accountId) {
       api<{settings: Settings; bindings: ExtraBinding[]} | null>('/settings').then(value => {
         if (cancelled) return;
-        const next = value && !validateSettings(value.settings) ? value.settings : structuredClone(DEFAULTS);
+        if (value && validateSettings(value.settings)) throw Error('계정 설정의 형식을 확인할 수 없어요. 다시 불러와주세요.');
+        const next = value?.settings ?? structuredClone(DEFAULTS);
         const bindings = value ? readBindings(value.bindings) : [];
         stop(); setSettings(next); setExtras(bindings); engine.current!.settings = structuredClone(next);
         remoteSnapshot.current = JSON.stringify({settings: next, bindings});
-        setCloudReady(true);
-      }).catch(error => { if (!cancelled) setSync(error.message); });
+        setSettingsOwner(accountId);
+      }).catch(error => { if (!cancelled) { setSyncError('load'); setSync(error.message); } });
     } else {
       const next = loadSettings();
       setSettings(next); setExtras(loadExtraBindings()); engine.current!.settings = next;
     }
     return () => { cancelled = true; };
-  }, [accountId]);
+  }, [accountId, loadAttempt]);
 
   useEffect(() => {
     if (!accountId || !cloudReady) return;
@@ -187,18 +216,32 @@ export default function App() {
     // 저장 요청을 순서대로 보내 마지막 편집이 이전 편집에 덮이지 않게 합니다.
     const timer = setTimeout(() => {
       saveSequence.current = saveSequence.current.catch(() => {}).then(async () => {
-        if (cancelled || payload === remoteSnapshot.current) return;
+        if (cancelled) return;
+        if (payload === remoteSnapshot.current) {
+          setSyncError(null);
+          setSync('계정 설정 동기화됨');
+          return;
+        }
+        setSyncError(null);
         setSync('계정 설정 저장 중…');
         try {
           await api('/settings', {method:'PUT', headers:{'Content-Type':'application/json'}, body:payload});
-          if (!cancelled) { remoteSnapshot.current = payload; setSync('계정 설정 저장됨'); }
+          // 요청 중 사용자가 값을 되돌려도 다음 요청은 서버가 실제 받은 값과 비교합니다.
+          if (saveOwner.current !== accountId) return;
+          remoteSnapshot.current = payload;
+          if (!cancelled) setSync('계정 설정 저장됨');
         } catch (error) {
-          if (!cancelled) setSync(error instanceof Error ? error.message : '계정 설정을 저장하지 못했어요.');
+          if (saveOwner.current !== accountId) return;
+          remoteSnapshot.current = '';
+          if (!cancelled) {
+            setSyncError('save');
+            setSync(error instanceof Error ? error.message : '계정 설정을 저장하지 못했어요.');
+          }
         }
       });
     }, 300);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [accountId, cloudReady, settings, extras]);
+  }, [accountId, cloudReady, settings, extras, saveAttempt]);
 
   useEffect(() => {
     function followHash() { showPage(currentPage()); }
@@ -207,11 +250,11 @@ export default function App() {
   }, []);
 
   useEffect(() => desktop?.onPointerError?.(() => {
-    setWarning('Windows가 마우스 입력을 받지 못했어요.');
+    setWarning(`${systemName}에서 마우스 입력을 받지 못했어요.`);
   }), [desktop]);
 
   useEffect(() => desktop?.onStopped(() => {
-    stop(); setNotice('Windows 제어를 중지했어요.');
+    stop(); setNotice(`${systemName} 제어를 중지했어요.`);
   }), []);
 
   useEffect(() => {
@@ -250,14 +293,24 @@ export default function App() {
       if (result.active && result.tracking && (result.mode==='커서 이동' || result.phase==='drag')) desktop.input({command:'move', ...result.pointer});
       if (wasActive && !result.active) { desktop.stop(); engine.current!.stop(); }
     }
+    if (!desktop && test === 'finish' && wasActive && !result.active && result.phase === 'off') {
+      setStepSuccess(true);
+      setNotice('해제 동작을 확인했어요.');
+    }
     if (result.active && result.tracking && test === 'move' &&
-        stage.current?.querySelectorAll('[data-photo]').length && Array.from(stage.current.querySelectorAll('[data-photo]')).some(el => inside(el,result.pointer))) setStepSuccess(true);
+        inside(scrollArea.current, result.pointer) && Array.from(stage.current?.querySelectorAll('[data-photo]') ?? []).some(el => inside(el,result.pointer))) setStepSuccess(true);
     if (dragRef.current?.source === '손 인식') moveCard(result.pointer);
     if (performance.now() - lastUI.current > 55) { setObservation({hands,at});setSelectedHandVisible(Boolean(selected)); setView({ ...result, pointer: { ...result.pointer } }); lastUI.current = performance.now(); }
-  }, stop);
+  }, () => {
+    stop();
+    setSelectedHandVisible(false);
+    setObservation({ hands: [], at: 0 });
+  });
   // 카메라가 연결되면 실험실에서만 시작 제스처를 기다립니다. 설정의 연습은 제어를 켜지 않습니다.
   useEffect(()=>{if(!desktop&&vision.status==='ready'&&navRef.current==='lab'){engine.current!.start();setView({...engine.current!.state});}},[vision.status]);
   useEffect(()=>{
+    // 손을 추적하는 동안에만 입력 중단 여부를 검사합니다.
+    if (!desktop && (nav !== 'lab' || vision.status !== 'ready')) return;
     const timer=setInterval(()=>{
       const controller=engine.current!;
       const before=controller.state.mode,wasPlaying=controller.state.skillMenu==='playing';
@@ -270,7 +323,7 @@ export default function App() {
       if(before!==controller.state.mode){setView({...controller.state}); if(!controller.state.active && !controller.state.listening)desktop?.stop();}
     },150);
     return()=>clearInterval(timer);
-  },[]);
+  },[desktop, nav, vision.status]);
 
   useEffect(() => {
     mounted.current = true;
@@ -316,13 +369,13 @@ export default function App() {
         return;
       }
       desktop.input(e);
-      addLog(commandNames[e.command], 'Windows 제어 요청', '손 인식', e);
+      addLog(commandNames[e.command], `${systemName} 제어 요청`, '손 인식', e);
       return;
     }
     if (e.command === 'dragStart') { addLog(commandNames[e.command], beginDrag(e, '손 인식') ? '카드 잡기' : '카드를 가리킨 뒤 집어주세요', '손 인식', e); return; }
     if (e.command === 'dragEnd') { const result = endDrag(e.cancelled); if (result === '목표 영역에 놓기 성공') setStepSuccess(true); addLog(commandNames[e.command], result, '손 인식', e); return; }
     if(e.command==='scroll'){
-      const el=scrollArea.current;if(el){const before=el.scrollTop;el.scrollTop+=e.value??0;if(el.scrollTop!==before)setStepSuccess(true);addLog('스크롤',`${(e.value??0)>0?'아래 내용':'위쪽 내용'} · 웹 영역`,'손 인식',e);}else addLog('스크롤','스크롤 테스트 탭에서 확인해주세요.','손 인식',e);return;
+      const el=scrollArea.current;if(el){const before=el.scrollTop;el.scrollTop+=e.value??0;if(test === 'scroll' && el.scrollTop !== before)setStepSuccess(true);addLog('스크롤',`${(e.value??0)>0?'아래 내용':'위쪽 내용'} · 웹 영역`,'손 인식',e);}else addLog('스크롤','스크롤 테스트 탭에서 확인해주세요.','손 인식',e);return;
     }
     if(e.command==='shortcut'){
       const f=FUNCTIONS.find(f=>f.id===e.functionId);if(f){setShortcutPreview(`${f.name} · ${f.shortcut} · ${f.target}`);addLog(f.name,'웹 모의 실행 · 실제 단축키 전송 없음','손 인식',e);}return;
@@ -339,14 +392,19 @@ export default function App() {
       addLog(commandNames[e.command],'웹 가상 창에만 적용','손 인식',e);return;
     }
     const hit = Array.from(stage.current?.querySelectorAll<HTMLElement>(`[data-action="${e.command}"]`) ?? []).find(item => inside(item, e));
-    if (!inside(hit ?? null, e)) { addLog(commandNames[e.command], '대상 밖 · 해당 타일에 커서를 올려주세요', '손 인식', e); return; }
+    if (!inside(scrollArea.current, e) || !inside(hit ?? null, e)) { addLog(commandNames[e.command], '대상 밖 · 해당 타일에 커서를 올려주세요', '손 인식', e); return; }
     setCounts(v => ({ ...v, [e.command]: v[e.command as 'click' | 'double' | 'right']+1 }));
     if (e.command === 'right') setContext(true);
     if (e.command === 'click' || e.command === 'double') setPhoto(hit?.dataset.photo ?? null);
-    setStepSuccess(true);
+    if (test === e.command) setStepSuccess(true);
     addLog(commandNames[e.command], '성공', '손 인식', e);
   };
   function updateSettings(next: Settings, bindings = extras) {
+    if (accountLoading || (accountId && !cloudReady)) {
+      const message = '계정 설정을 불러온 후에 변경할 수 있어요.';
+      setWarning(message);
+      return message;
+    }
     const error = validateSettings(next) ?? controlConflict(next, bindings);
     if (error) { setWarning(error); return error; }
     try { if (!accountId) localStorage.setItem(STORAGE, JSON.stringify(next)); }
@@ -356,7 +414,7 @@ export default function App() {
       return message;
     }
     stop(); setSettings(next); engine.current!.settings = structuredClone(next); setWarning('');
-    setNotice('설정을 저장했어요. 제어 시작을 다시 눌러주세요.');
+    setNotice(accountId ? '변경 사항을 적용했어요. 계정 저장 상태는 내 설정에서 확인하세요.' : '설정을 저장했어요. 제어 시작을 다시 눌러주세요.');
     return null;
   }
   /** 설정 가져오기는 설정값과 추가 연결을 함께 적용하고 저장 실패 시 이전 연결값을 돌립니다. */
@@ -389,7 +447,12 @@ export default function App() {
 
   // 화면을 바꿀 때 제어를 해제하고 새 화면의 첫 안내부터 보여줍니다.
   function showPage(n: string) {
-    stop(); setWarning(''); navRef.current=n; setNav(n); setContext(false);
+    if (!desktop && !CAMERA_PAGES.includes(n) && CAMERA_PAGES.includes(navRef.current)) {
+      vision.disconnect();
+    } else {
+      stop();
+    }
+    setWarning(''); navRef.current=n; setNav(n); setContext(false);
     if (desktop) document.getElementById('desktop-workspace')?.scrollTo({ top: 0 });
     else window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -453,7 +516,7 @@ export default function App() {
     }
     if (desktop) {
       if (!desktopMode || (desktopMode === 'account' && !cloudReady)) {
-        setNotice('Windows 입력을 시작하려면 계정 설정을 먼저 불러와야 해요.');
+        setNotice('제어를 시작하려면 계정 설정을 먼저 불러와야 해요.');
         return;
       }
 
@@ -464,7 +527,7 @@ export default function App() {
       if (attempt !== startAttempt.current) return;
       setStarting(false);
       if (!armed) {
-        setNotice('Windows 입력을 시작하지 못했어요. 앱 연결과 비상 정지 단축키를 확인해주세요.');
+        setNotice(desktop?.platform === 'darwin' ? 'macOS 입력을 시작하지 못했어요. 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 까딱을 허용한 뒤 다시 시도해주세요.' : 'Windows 입력을 시작하지 못했어요. 앱 연결과 비상 정지 단축키를 확인해주세요.');
         return;
       }
     }
@@ -488,10 +551,15 @@ export default function App() {
     : test === 'drag' ? `카드 위에서 ${controlGestureName(controls.drag)} → 옮긴 뒤 자세 풀기`
     : test === 'scroll' ? `${controlGestureName(controls.scroll)} 자세에서 ${scrollDirectionLabel}의 위·아래 방향을 유지하세요.`
     : '양옆·평행 손바닥을 0.8초 유지하면 창 메뉴가 열려요. 그 전에는 두 손을 벌리거나 모아 확대·축소해요.';
-  return <div className={`app ${ready ? 'input-ready' : ''} site-app ${desktop ? 'desktop-app' : ''} ${desktop ? 'desktop-session' : ''} ${dark ? 'desktop-dark' : ''}`}>
+  return <div className={`app ${ready ? 'input-ready' : ''} site-app ${!desktop ? 'web-blue' : ''} ${!desktop && nav === 'home' ? 'home-cyber' : ''} ${desktop ? 'desktop-app' : ''} ${desktop ? 'desktop-session' : ''} ${dark ? 'desktop-dark' : ''}`}>
+    {!desktop && <HomeBackdrop vivid={nav === 'home' || nav === 'download'} />}
     {desktop && (
       <DesktopSidebar page={nav} open={openNav} account={account} guest={guest} />
     )}
+    {!desktop && <a className="web-skip-link" href="#web-content" onClick={event => {
+      event.preventDefault();
+      document.getElementById('web-content')?.focus();
+    }}>본문으로 바로가기</a>}
     <header className="topbar site-topbar">
       <a className="brand" href="#home" onClick={e=>{e.preventDefault();desktop ? openNav('lab') : openNav('home');}} aria-label="까딱 홈"><img src={asset('brand/kkaddak-desktop-logo.png')} alt="까딱 KKADDAK"/></a>
       {desktop && <DesktopHeader live={live} loading={loading} handVisible={selectedHandVisible}
@@ -499,32 +567,31 @@ export default function App() {
       {!desktop && (
         <nav className="main-nav" aria-label="메인 메뉴">
           {[['home', '홈'], ['lab', '테스트'], ['settings', '설정'], ['skills', '스킬'], ['guide', '설명서']].map(([id, label]) => (
-            <button key={id} className={nav === id ? 'active' : ''} aria-current={nav === id ? 'page' : undefined} onClick={() => {
-              if (id === 'lab') openPractice('guide');
-              else openNav(id);
+            <WebButton key={id} className={nav === id ? 'active' : ''} aria-current={nav === id ? 'page' : undefined} onClick={() => {
+              if (id !== nav) openNav(id);
             }}>
               {label}
-            </button>
+            </WebButton>
           ))}
         </nav>
       )}
       {!desktop && (
         <div className="topbar-status">
-          <button className="button primary header-download" onClick={() => openNav('download')}><WindowsMark /> Windows 다운로드</button>
-          <button className="button secondary" disabled={accountLoading} onClick={() => openNav(account ? 'account' : 'login')}>
+          <WebButton className="button primary header-download" onClick={() => openNav('download')}><Download /> 다운로드</WebButton>
+          <WebButton className="button secondary" disabled={accountLoading} onClick={() => openNav(account ? 'account' : 'login')}>
             {account ? '내 계정' : '로그인'}
-          </button>
+          </WebButton>
           {(live || loading) && (
-            <button className="icon-button camera-off" onClick={() => {
+            <WebButton className="icon-button camera-off" onClick={() => {
               vision.disconnect();
               setSelectedHandVisible(false);
-            }} aria-label="카메라 끄기"><VideoOff size={18} /></button>
+            }} aria-label="카메라 끄기"><VideoOff size={18} /></WebButton>
           )}
         </div>
       )}
     </header>
-    <main id={desktop ? 'desktop-workspace' : undefined}>
-      {nav==='desktop-linked' && <section className="account-page"><div className="account-card"><h1>Google 인증 완료</h1><p>까딱 Windows 앱으로 돌아가주세요.</p></div></section>}
+    <main id={desktop ? 'desktop-workspace' : 'web-content'} tabIndex={desktop ? undefined : -1} data-web-page={desktop ? undefined : nav}>
+      {nav==='desktop-linked' && <section className="account-page"><div className="account-card"><h1>Google 인증 완료</h1><p>까딱 앱으로 돌아가주세요.</p></div></section>}
       {nav==='home' && <HomePage open={openNav} practice={openPractice}/>}
       {nav==='download' && <DownloadPage practice={() => openPractice('guide')} installHelp={() => openNav('guide')} />}
       {ACCOUNT_ROUTES.includes(nav) && (
@@ -537,14 +604,14 @@ export default function App() {
           onGuestStart={desktop && !account ? startGuest : undefined}
         />
       )}
-      {(['settings','guide','logs'].includes(nav) || desktop && nav === 'skills') &&
+      {(['settings','guide','logs'].includes(nav)) &&
       <div className={`site-page-title ${desktop && nav !== 'logs' ? 'section-hero' : 'web-page-heading'}`}>
         <div><h1>{{settings:'내 설정',skills:'내 스킬',guide:'설명서',logs:'실행 기록'}[nav]}</h1>
           {nav==='settings'&&<p>손동작에 연결할 기능과 반응 속도를 내게 맞춰요.</p>}
           {nav==='skills'&&<p>손동작을 골라 영상이나 음향을 연결하고 카메라로 시험해요.</p>}
           {nav==='guide'&&<p>손 모양과 동작 순서를 확인하고, 입력이 끊겼을 때 해결 방법을 찾아보세요.</p>}
         </div>
-        {nav==='settings'&&<div className="section-actions"><span role="status">{sync || (!account ? (desktop ? '이 PC에 저장돼요.' : '이 브라우저에 저장돼요.') : '')}</span><button className="button secondary" onClick={()=>openPractice('custom')}><Play size={16}/> {desktop ? '제어 화면 열기' : '내 설정 테스트'}</button></div>}
+        {nav==='settings'&&<div className="section-actions"><span role="status">{sync || (!account ? (desktop ? '이 PC에 저장돼요.' : '이 브라우저에 저장돼요.') : '')}</span>{syncError === 'save' && <WebButton onClick={() => setSaveAttempt(value => value + 1)}>다시 저장</WebButton>}<WebButton className="button secondary" onClick={()=>openPractice('custom')}><Play size={16}/> {desktop ? '제어 화면 열기' : '내 설정 테스트'}</WebButton></div>}
       </div>}
       {desktop ? (
         <div hidden={nav !== 'lab'}>
@@ -575,23 +642,23 @@ export default function App() {
             }}
           />
         </div>
-      ) : (
+      ) : CAMERA_PAGES.includes(nav) && (
       <div className="lab-shell" hidden={nav!=='lab'}>
         <div className="site-page-title practice-title"><div><h1>브라우저 테스트</h1><p>연습용 브라우저에서 손동작을 테스트해 보세요.</p></div>
-          {!desktop&&<button className="button secondary" onClick={()=>{stop();vision.disconnect();openNav('home');}}>테스트 종료</button>}
+          {!desktop&&<WebButton className="button secondary" onClick={()=>openNav('home')}>테스트 종료</WebButton>}
         </div>
-        {!desktop&&<div className="practice-tabs" role="group" aria-label="테스트 방식"><button aria-pressed={testMode==='guide'} onClick={()=>openPractice('guide')}><BookOpen size={18}/> 처음 사용해요</button><button aria-pressed={testMode==='custom'} onClick={()=>openPractice('custom')}><SlidersHorizontal size={18}/> {desktop ? '제어 화면 열기' : '내 설정 테스트'}</button></div>}
+        {!desktop&&<div className="practice-tabs" role="group" aria-label="테스트 방식"><WebButton aria-pressed={testMode==='guide'} onClick={()=>openPractice('guide')}><BookOpen size={18}/> 처음 사용해요</WebButton><WebButton aria-pressed={testMode==='custom'} onClick={()=>openPractice('custom')}><SlidersHorizontal size={18}/> {desktop ? '제어 화면 열기' : '내 설정 테스트'}</WebButton></div>}
         <section className={`control-bar ${running?'is-running':''}`}>
           <div className="control-state"><span className="control-indicator"><MousePointer2 size={21}/></span><div><span className="field-eyebrow">{view.listening?'현재 모드':'다음 단계'}</span><b role="status">{view.listening?view.mode:nextHint}</b>{view.listening&&<div className="control-progress"><progress value={view.progress} max="1"/><small>{view.phase==='start'||view.phase==='release'?`${view.phase==='start'?startHold:releaseHold} 유지 · `:view.skillMenu==='preparing'?'목록 열기 · ':'메뉴/동작 시험 · '}{Math.round(view.progress*100)}%</small></div>}</div></div>
-          <div className="control-actions"><div className="hand-select" aria-label="제어 손 선택"><button aria-pressed={settings.side==='Left'} className={settings.side==='Left'?'selected':''} onClick={()=>updateSettings({...settings,side:'Left'})}>왼손</button><button aria-pressed={settings.side==='Right'} className={settings.side==='Right'?'selected':''} onClick={()=>updateSettings({...settings,side:'Right'})}>오른손</button></div>
-            <button
+          <div className="control-actions"><div className="hand-select" aria-label="제어 손 선택"><WebButton aria-pressed={settings.side==='Left'} className={settings.side==='Left'?'selected':''} onClick={()=>updateSettings({...settings,side:'Left'})}>왼손</WebButton><WebButton aria-pressed={settings.side==='Right'} className={settings.side==='Right'?'selected':''} onClick={()=>updateSettings({...settings,side:'Right'})}>오른손</WebButton></div>
+            <WebButton
               className={`button ${canStop ? 'danger' : 'primary'} main-action`}
               disabled={loading}
               onClick={() => void primaryAction()}
             >
               {canStop ? <Square size={16}/> : live ? <Play size={17} fill="currentColor"/> : <Camera size={18}/>}
               {primaryLabel}
-            </button>
+            </WebButton>
           </div>
 
         </section>
@@ -600,20 +667,20 @@ export default function App() {
           <section className="camera-panel panel">
             {!desktop && (testMode==='guide' ? <div className="practice-instructions">
               <ol>{PRACTICE_STEPS.map((item,i)=><li key={item.id} className={i===step?'current':''} aria-current={i===step?'step':undefined}>{item.label}</li>)}</ol>
-              <h2>{practiceDone?'기본 제스처 연습을 마쳤어요':approach.title}</h2>
+              <h2>{practiceDone?'가이드를 마쳤어요':approach.title}</h2>
               {!practiceDone&&<><p>{nextHint}</p><img src={asset(`gestures/${approach.art}`)} alt={approach.label+' 자세 예시'}/></>}
             </div> : <div className="practice-instructions custom-task">
               <h2>내 제스처 확인</h2><label>테스트할 기능<select value={test} onChange={e=>chooseTest(e.target.value)}><option value="move">커서 이동</option><option value="click">클릭</option><option value="double">더블클릭</option><option value="right">우클릭</option><option value="drag">드래그</option><option value="scroll">스크롤</option><option value="motion">양손 행동</option></select></label>
-              <p>{nextHint}</p><button className="text-button" onClick={()=>openNav('settings')}>설정으로 돌아가기 <ArrowRight size={16}/></button>
+              <p>{nextHint}</p><WebButton className="text-button" onClick={()=>openNav('settings')}>설정으로 돌아가기 <ArrowRight size={16}/></WebButton>
             </div>)}
 
             <div className="panel-header"><h2><Camera size={18}/> 카메라</h2><span className="panel-meta">{live?'LIVE':'PREVIEW'}</span></div>
-            <div className={`camera-frame ${live?'live':''}`}><video ref={vision.video} autoPlay muted playsInline/><canvas ref={vision.canvas}/>{!live&&<div className="camera-placeholder"><div className="scan-hand"><HandIcon size={69} strokeWidth={1.1}/><span className="scan-corner tl"/><span className="scan-corner tr"/><span className="scan-corner bl"/><span className="scan-corner br"/><i className="scan-dot"/></div><b>{loading?'손을 만날 준비 중…':'카메라에 손을 보여주세요'}</b><p>{loading?'모델을 불러오고 있어요. 잠시만 기다려주세요.':'손 전체가 보이는 밝은 곳에서 시작하면 좋아요.'}</p><button className="camera-connect" disabled={loading} onClick={() => void vision.connect()}><Camera size={16}/>{loading?'연결하는 중…':vision.status==='error'?'다시 연결':'카메라 연결'}</button></div>}{live&&<><span className="live-chip"><i/> LIVE</span><span className="hand-chip">{settings.side==='Right'?'오른손':'왼손'} 모드</span></>}</div>
-            {vision.error&&<div className="error-box" role="alert"><b>연결을 확인해주세요</b><p>{vision.error}</p><button onClick={() => void vision.connect()}>다시 시도 <ArrowRight size={14}/></button></div>}
+            <div className={`camera-frame ${live?'live':''}`}><video ref={vision.video} autoPlay muted playsInline/><canvas ref={vision.canvas}/>{!live&&<div className="camera-placeholder"><div className="scan-hand"><HandIcon size={69} strokeWidth={1.1}/><span className="scan-corner tl"/><span className="scan-corner tr"/><span className="scan-corner bl"/><span className="scan-corner br"/><i className="scan-dot"/></div><b>{loading?'손을 만날 준비 중…':'카메라에 손을 보여주세요'}</b><p>{loading?'모델을 불러오고 있어요. 잠시만 기다려주세요.':'손 전체가 보이는 밝은 곳에서 시작하면 좋아요.'}</p><WebButton className="camera-connect" disabled={loading} onClick={() => void vision.connect()}><Camera size={16}/>{loading?'연결하는 중…':vision.status==='error'?'다시 연결':'카메라 연결'}</WebButton></div>}{live&&<><span className="live-chip"><i/> LIVE</span><span className="hand-chip">{settings.side==='Right'?'오른손':'왼손'} 모드</span></>}</div>
+            {vision.error&&<div className="error-box" role="alert"><b>연결을 확인해주세요</b><p>{vision.error}</p><WebButton onClick={() => void vision.connect()}>다시 시도 <ArrowRight size={14}/></WebButton></div>}
             <div className="camera-info"><div><span className={`detection-dot ${live&&selectedHandVisible?'detected':''}`}/><b>{live&&selectedHandVisible?'선택한 손을 찾았어요':live?'선택한 손을 찾고 있어요':'아직 연결되지 않았어요'}</b></div><span>{live?POSE_NAMES[view.pose]:'연결 대기'}</span></div>
             <div className="hand-diagnostics">선택: {settings.side==='Right'?'오른손':'왼손'} · 감지: {live?(observation.hands.filter(h=>h.score>=(settings.handConfidence ?? .6)).map(h=>h.side==='Right'?'오른손':'왼손').join(', ')||'없음'):'카메라 대기'}</div><div className="privacy-note"><ShieldCheck size={17}/><span>카메라 영상은 <b>내 기기 안에서만</b> 처리돼요.</span></div>
             <details className="technical"><summary>인식 상태 자세히 보기 <ChevronDown size={14}/></summary><div className="metric-row"><span>유효 추론<b>{live?vision.stats.fps:'—'} <small>FPS</small></b></span><span>최근 추론 시간<b>{live?vision.stats.inference:'—'} <small>ms</small></b></span><span>처리 방식<b>{live?vision.backend:'대기'}</b></span></div><p>좌우가 반대로 잡히면 내 설정에서 ‘좌우 판정 반전’을 바꿔주세요.</p></details>
-            {!desktop && testMode==='guide'&&<div className="guided-buttons"><button className="button secondary" disabled={!step||practiceDone} onClick={()=>guidedStep(step-1)}>이전 단계</button><button className="button primary" onClick={()=>practiceDone ? openPractice('custom') : guidedStep(step+1)}>{practiceDone?'내 설정 테스트':step===4?'가이드 완료':'다음 단계'} <ArrowRight size={16}/></button></div>}
+            {!desktop && testMode==='guide'&&<div className="guided-buttons"><WebButton className="button secondary" disabled={!step||practiceDone} onClick={()=>guidedStep(step-1)}>이전 단계</WebButton><WebButton className="button primary" onClick={()=>practiceDone ? openPractice('custom') : guidedStep(step+1)}>{practiceDone?'내 설정 테스트':step === PRACTICE_STEPS.length - 1 ? '가이드 마치기' : stepSuccess ? '다음 단계' : '이 단계 건너뛰기'} <ArrowRight size={16}/></WebButton></div>}
             <div className="recognition-result" role="status">
               <b>{desktop ? '제어 상태' : stepSuccess ? '동작 확인 완료' : '인식 결과'}</b>
               <span>{notice}</span>
@@ -623,28 +690,28 @@ export default function App() {
             <div className={`stage stage-${test} gallery-stage`} ref={stage} id="test-stage" aria-label="손동작 연습 영역" onContextMenu={e=>e.preventDefault()}>
               {test!=='motion' ? <PracticeGallery gallery={scrollArea} photo={photo} openPhoto={setPhoto} drag={test==='drag'} action={test==='double'||test==='right'?test:'click'}>
                 <><div className={`drop-zone ${finished?'complete':''}`} ref={zone}>{finished?<CheckCircle2 size={39} strokeWidth={1.4}/>:<Grip size={39} strokeWidth={1.4}/>}<b>{finished?'딱, 잘 놓았어요!':'보관함'}</b><span>{finished?'목표 영역에 카드 놓기 성공':'자세를 풀면 카드가 놓여요'}</span></div><div className={`drag-card ${dragging?'dragging':''}`} ref={dragElement} style={{left:`${card.x*100}%`,top:`${card.y*100}%`}} onPointerDown={e=>{if(running)return;const r=stage.current!.getBoundingClientRect();const p={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};if(beginDrag(p,'직접 조작'))e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(dragRef.current?.source!=='직접 조작')return;const r=stage.current!.getBoundingClientRect();moveCard({x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});}} onPointerUp={()=>{if(dragRef.current?.source==='직접 조작')addLog('카드 놓기',endDrag(),'직접 조작');}} onPointerCancel={()=>endDrag(true)}><img className="draggable-photo" src={asset('practice/coast.webp')} alt=""/><b>동해 바다</b></div><div className="drag-instruction"><span><b>{controlGestureName(controls.drag)}</b></span><ArrowRight size={15}/><span>↔ <b>옮기기</b></span><ArrowRight size={15}/><span>🖐 <b>놓기</b></span></div></>
-              </PracticeGallery> : <div className="motion-space"><div className="motion-status" role="status"><span>TWO-HAND LAB</span><b>{running&&view.phase==='motion'?view.mode:'양옆·평행 손바닥 0.8초 → 창 메뉴 · 벌리기/모으기 → 확대/축소'}</b><small>메뉴 준비: 양옆·같은 높이·평행 · 선택 손 ↑ 띄우기 / ↓ 내리기 · 취소/다시 준비: 한 손 모양을 0.35초 풀기</small>{running&&view.phase==='motion'&&view.progress>0&&<progress aria-label="양손 준비 진행" max={1} value={view.progress}/>}</div><div className={`mock-window ${minimized?'minimized':''}`} style={{transform:`scale(${scale})`}}><div className="window-bar"><i/><i/><i/><span>나만의 작은 창</span><Maximize2 size={12}/></div><div className="window-content"><span className="window-eyebrow">MAKE ROOM FOR PLAY</span><div className="sun-art"><span>✳</span><i/><b/></div><strong>조금 더 크게,<br/>조금 더 자유롭게.</strong></div></div>{minimized&&<button className="restore-window" onClick={()=>{setMinimized(false);setDesktopDirty(true);addLog('외부 창 변경 모사','직접 복원 · 토글 상태 주의','직접 조작');}}><Maximize2 size={22}/>내려둔 창 복원하기</button>}<div className="motion-legend"><span><Maximize2 size={14}/> {Math.round(scale*100)}%</span><span>{minimized?'창 내려짐':'창 열림'}</span></div><div className="desktop-controls"><label><input type="checkbox" checked={settings.desktopCandidate} onChange={e=>updateSettings({...settings,desktopCandidate:e.target.checked})}/> 양옆·평행 손바닥 유지 → 창 선택 메뉴</label><button onClick={()=>{setMinimized(v=>!v);setDesktopDirty(true);addLog('외부 창 변경 모사','수동 상태 변경','직접 조작');}}>외부 창 변경 모사</button><p>{desktopDirty?'외부 창 변경을 모사했어요. 웹은 현재 가상 창 상태만 확인해요. 실제 Windows에서 Win+D 복귀는 보장하지 않아요.':'상하 쓸기 대신 메뉴에서 골라요. 메뉴 중 확대·축소는 잠기며 이미 목표 상태면 토글하지 않아요. 웹 가상 창만 조작해요.'}</p></div></div>}
+              </PracticeGallery> : <div className="motion-space"><div className="motion-status" role="status"><span>TWO-HAND LAB</span><b>{running&&view.phase==='motion'?view.mode:'양옆·평행 손바닥 0.8초 → 창 메뉴 · 벌리기/모으기 → 확대/축소'}</b><small>메뉴 준비: 양옆·같은 높이·평행 · 선택 손 ↑ 띄우기 / ↓ 내리기 · 취소/다시 준비: 한 손 모양을 0.35초 풀기</small>{running&&view.phase==='motion'&&view.progress>0&&<progress aria-label="양손 준비 진행" max={1} value={view.progress}/>}</div><div className={`mock-window ${minimized?'minimized':''}`} style={{transform:`scale(${scale})`}}><div className="window-bar"><i/><i/><i/><span>나만의 작은 창</span><Maximize2 size={12}/></div><div className="window-content"><span className="window-eyebrow">MAKE ROOM FOR PLAY</span><div className="sun-art"><span>✳</span><i/><b/></div><strong>조금 더 크게,<br/>조금 더 자유롭게.</strong></div></div>{minimized&&<WebButton className="restore-window" onClick={()=>{setMinimized(false);setDesktopDirty(true);addLog('외부 창 변경 모사','직접 복원 · 토글 상태 주의','직접 조작');}}><Maximize2 size={22}/>내려둔 창 복원하기</WebButton>}<div className="motion-legend"><span><Maximize2 size={14}/> {Math.round(scale*100)}%</span><span>{minimized?'창 내려짐':'창 열림'}</span></div><div className="desktop-controls"><label><input type="checkbox" checked={settings.desktopCandidate} onChange={e=>updateSettings({...settings,desktopCandidate:e.target.checked})}/> 양옆·평행 손바닥 유지 → 창 선택 메뉴</label><WebButton onClick={()=>{setMinimized(v=>!v);setDesktopDirty(true);addLog('외부 창 변경 모사','수동 상태 변경','직접 조작');}}>외부 창 변경 모사</WebButton><p>{desktopDirty?'외부 창 변경을 모사했어요. 웹은 현재 가상 창 상태만 확인해요. 실제 Windows에서 Win+D 복귀는 보장하지 않아요.':'상하 쓸기 대신 메뉴에서 골라요. 메뉴 중 확대·축소는 잠기며 이미 목표 상태면 토글하지 않아요. 웹 가상 창만 조작해요.'}</p></div></div>}
               {running&&view.windowMenu&&<div className="window-gesture-menu" role="group" aria-label="양손 창 선택 메뉴"><span>창 조작 선택</span><div className={view.windowSelection==='up'?'chosen':''}><Maximize2 size={21}/><b>↑ 창 띄우기</b><small>{settings.side==='Right'?'오른손':'왼손'}을 위로 조금 이동</small></div><div className={view.windowSelection==='down'?'chosen':''}><Minimize2 size={21}/><b>↓ 창 내리기</b><small>{settings.side==='Right'?'오른손':'왼손'}을 아래로 조금 이동</small></div><progress aria-label="창 메뉴 선택 진행" max={1} value={view.windowSelection?view.progress:0}/><p>방향을 유지하면 선택 · 손 모양을 풀면 취소</p></div>}
-              {context&&<div className="context-menu"><b><List size={17}/> 우클릭 메뉴</b><span>메뉴 열기 테스트 성공</span><button onClick={()=>setContext(false)}>메뉴 닫기 <X size={14}/></button></div>}
-              {view.listening&&<div className={`virtual-pointer ${dragging?'pinching':''}`} style={{left:`${view.pointer.x*100}%`,top:`${view.pointer.y*100}%`}}><MousePointer2 size={28} fill={dragging?'#ef795d':'#6153e8'}/>{view.progress>0&&<svg className="progress-ring" viewBox="0 0 50 50"><circle cx="25" cy="25" r="21"/><circle cx="25" cy="25" r="21" style={{strokeDasharray:132,strokeDashoffset:132*(1-view.progress)}}/></svg>}</div>}
+              {context&&<div className="context-menu"><b><List size={17}/> 우클릭 메뉴</b><span>메뉴 열기 테스트 성공</span><WebButton onClick={()=>setContext(false)}>메뉴 닫기 <X size={14}/></WebButton></div>}
+              {view.listening&&<div className={`virtual-pointer ${dragging?'pinching':''}`} style={{left:`${view.pointer.x*100}%`,top:`${view.pointer.y*100}%`}}><MousePointer2 size={28} fill={dragging?'#ef795d':'#658dff'}/>{view.progress>0&&<svg className="progress-ring" viewBox="0 0 50 50"><circle cx="25" cy="25" r="21"/><circle cx="25" cy="25" r="21" style={{strokeDasharray:132,strokeDashoffset:132*(1-view.progress)}}/></svg>}</div>}
               {(view.skillMenu==='release'||view.skillMenu==='select')&&<SkillSelectionMenu
                 phase={view.skillMenu} prayerOpener={prayerOpener} skills={menuSkills} pointer={view.pointer} pose={view.skillCandidate}
                 close={()=>finishSkill('스킬 선택을 취소했어요.')}/>}
               {running&&menu&&<DirectionalMenu label={customMenu?.name ?? '클릭 목록'} names={menuNames} highlighted={highlightedSlot}
                 style={{left:`${Math.max(20,Math.min(80,view.pointer.x*100))}%`,top:`${Math.max(28,Math.min(72,view.pointer.y*100))}%`}}>
-                <span className="menu-stick-label">{view.menuReady?'유지해서 선택':'손을 조금 이동'}</span>
+                <span className="menu-stick-label">{customMenu && view.menuReady ? '유지해서 선택' : '원하는 방향으로 이동'}</span>
                 <i className="menu-stick" style={{transform:`translate(${view.menuOffset.x*47}px,${view.menuOffset.y*47}px)`}}/>
               </DirectionalMenu>}
             </div>
-            <div className="shortcut-preview" role="status">{shortcutPreview}</div><div className="test-results"><span><CheckCircle2 size={15}/> 손 인식 성공</span><b>클릭 {counts.click+counts.double+counts.right}<small>회</small></b><b>놓기 {counts.drop}<small>회</small></b><span className="manual-count">직접 조작 {counts.manual}회</span></div>
+            <div className="shortcut-preview" role="status">{shortcutPreview}</div><div className="test-results"><span>{live && selectedHandVisible ? <CheckCircle2 size={15}/> : <HandIcon size={15}/>} {live ? (selectedHandVisible ? '선택한 손 인식됨' : '선택한 손 찾는 중') : '카메라 연결 대기'}</span><b>클릭 {counts.click+counts.double+counts.right}<small>회</small></b><b>놓기 {counts.drop}<small>회</small></b><span className="manual-count">직접 조작 {counts.manual}회</span></div>
           </section>}
         </div>
-        <section hidden={Boolean(desktop)} className="live-feedback" aria-live="polite"><span className="feedback-icon"><Zap size={18}/></span><div><span>지금 이렇게 해보세요</span><p>{running?nextHint:notice}</p></div><button onClick={()=>openNav('logs')}>실행 기록 <ArrowRight size={15}/></button></section>
+        <section hidden={Boolean(desktop)} className="live-feedback" aria-live="polite"><span className="feedback-icon"><Zap size={18}/></span><div><span>지금 이렇게 해보세요</span><p>{running?nextHint:notice}</p></div><WebButton onClick={()=>openNav('logs')}>실행 기록 <ArrowRight size={15}/></WebButton></section>
         
       </div>
       )}
-      {nav==='skills'&&<Skills key={accountId ?? 'guest'} account={Boolean(accountId)} observation={observation} side={settings.side} camera={vision} holdMs={skillHold}
-        skills={skills} onSkillsChange={setSkills} loadStatus={skillLoad} player={skillPlayer}/>}
+      {nav==='skills'&&<Skills key={accountId ?? 'guest'} account={Boolean(accountId)} observation={observation} side={settings.side} camera={vision} holdMs={skillHold} handConfidence={settings.handConfidence ?? .6}
+        skills={skills} onSkillsChange={setSkills} loadStatus={skillLoad} retryLoad={() => setSkillAttempt(value => value + 1)} player={skillPlayer}/>}
       <SkillPlayer playerRef={skillPlayer}/>
       {nav === 'guide' && (
         <Handbook web={!desktop}
@@ -653,7 +720,11 @@ export default function App() {
           openSkills={() => openNav('skills')}
           openSettings={() => { setSettingsSection('설정 백업'); openNav('settings'); }} />
       )}
-      {nav==='settings'&&<section className="settings-page">
+      {nav === 'settings' && (accountLoading || (accountId && !cloudReady)) && <section className="settings-load-status">
+        <p role="status">{syncError === 'load' ? '계정 설정을 불러오지 못했어요.' : '저장된 설정을 확인하고 있어요.'}</p>
+        {syncError === 'load' && <WebButton onClick={() => setLoadAttempt(value => value + 1)}>설정 다시 불러오기</WebButton>}
+      </section>}
+      {nav==='settings' && !accountLoading && (!accountId || cloudReady) && <section className="settings-page">
         <aside className="settings-navigation"><div className="settings-categories" role="group" aria-label="내 설정 분류">
           {[
             ['기능·제스처', '기능에 손동작 연결', HandIcon],
@@ -662,19 +733,19 @@ export default function App() {
             ['설정 백업', '설정 가져오기와 내보내기', Download],
           ].map(([item, detail, Icon]) => {
             const SettingIcon = Icon as typeof HandIcon;
-            return <button key={String(item)} type="button" aria-pressed={settingsSection===item}
+            return <WebButton className={desktop ? undefined : "justify-start text-left"} key={String(item)} type="button" aria-pressed={settingsSection===item}
               onClick={()=>{setWarning('');setControlEditorPanel('custom');setSettingsSection(String(item));}}><SettingIcon size={19}/>
-                <span><b>{String(item)}</b><small>{String(detail)}</small></span></button>;
+                <span><b>{String(item)}</b><small>{String(detail)}</small></span></WebButton>;
           })}
         </div></aside>
         <div className="settings-content">
         {settingsSection==='조작 편집'&&<ControlEditor initialPanel={controlEditorPanel} settings={settings} extras={extras} skills={skills} save={updateSettings} openSkills={()=>openNav('skills')}/>}
         {settingsSection==='반응·손 설정'&&<ReactionSettings settings={settings} save={updateSettings}>
           <div className="settings-buttons">
-            <button className="button secondary" onClick={() => updateSettings({
+            <WebButton className="button secondary" onClick={() => updateSettings({
               ...structuredClone(DEFAULTS), bindings: settings.bindings, startPose: settings.startPose,
               releasePose: settings.releasePose, scrollPose: settings.scrollPose, menus: settings.menus,
-            })}>반응·손 설정 기본값</button>
+            })}>반응·손 설정 기본값</WebButton>
           </div>
           {warning && <div role="alert" className="error-box">{warning}</div>}
         </ReactionSettings>}
@@ -693,10 +764,10 @@ export default function App() {
         }} settings={settings} saveSettings={updateSettings} bindings={extras} onChange={setExtras} account={Boolean(accountId)} observation={observation} live={live} connect={()=>void vision.connect()} practiceAllowed={nav==='settings'}/>}
         </div>
       </section>}
-      {nav==='logs'&&<section className="panel logs-panel"><div className="panel-header"><h2>이번 세션의 기록 <span className="count-badge">{logs.length}</span></h2><div className="log-actions"><button className="text-button" onClick={()=>setLogs([])} disabled={!logs.length}>비우기</button><button className="button secondary" disabled={!logs.length} onClick={()=>{const csv=['시간,동작,결과,입력 출처',...logs.map(l=>[l.time,l.action,l.result,l.source].map(x=>'"'+x.replaceAll('"','""')+'"').join(','))].join('\n');saveFile('kkaddak-session.csv','\uFEFF'+csv,'text/csv;charset=utf-8');}}>CSV</button><button className="button primary" disabled={!logs.length} onClick={()=>saveFile('kkaddak-session.json',JSON.stringify({app:'KKADDAK 0.6.9',exportedAt:new Date().toISOString(),userAgent:navigator.userAgent,settings,camera:vision.stats,counts,logs},null,2))}><Download size={15}/> JSON 내보내기</button></div></div>{!logs.length?<div className="empty-state"><span><List size={38} strokeWidth={1.4}/></span><h3>첫 움직임을 기다리고 있어요</h3><p>테스트에서 명령을 실행하면 이곳에 남아요.<br/>손 인식과 직접 조작은 따로 구분해요.</p><button className="button primary" onClick={()=>openNav('lab')}>테스트 시작하러 가기 <ArrowRight size={16}/></button></div>:<div className="log-table-wrap"><table><thead><tr><th>실행 시간</th><th>명령</th><th>결과</th><th>입력 방식</th></tr></thead><tbody>{logs.map((l,i)=><tr key={i}><td>{new Date(l.time).toLocaleTimeString('ko-KR')}</td><td><b>{l.action}</b></td><td>{l.result}</td><td><span className={`source-tag ${l.source==='손 인식'?'hand-source':''}`}>{l.source}</span></td></tr>)}</tbody></table></div>}<div className="log-footnote"><ShieldCheck size={15}/> 카메라 영상은 저장하지 않아요. 기록은 이번 탭에 최대 200개까지 남고, 새로고침하면 사라져요.</div></section>}
-      <footer><span className="footer-brand">까딱 <b>KKADDAK</b></span><span>카메라 영상은 내 기기에서 처리</span></footer>
+      {nav==='logs'&&<section className="panel logs-panel"><div className="panel-header"><h2>이번 세션의 기록 <span className="count-badge">{logs.length}</span></h2><div className="log-actions"><WebButton className="text-button" onClick={()=>setLogs([])} disabled={!logs.length}>비우기</WebButton><WebButton className="button secondary" disabled={!logs.length} onClick={()=>{const csv=['시간,동작,결과,입력 출처',...logs.map(l=>[l.time,l.action,l.result,l.source].map(x=>'"'+x.replaceAll('"','""')+'"').join(','))].join('\n');saveFile('kkaddak-session.csv','\uFEFF'+csv,'text/csv;charset=utf-8');}}>CSV</WebButton><WebButton className="button primary" disabled={!logs.length} onClick={()=>saveFile('kkaddak-session.json',JSON.stringify({app:'KKADDAK 0.6.9',exportedAt:new Date().toISOString(),userAgent:navigator.userAgent,settings,camera:vision.stats,counts,logs},null,2))}><Download size={15}/> JSON 내보내기</WebButton></div></div>{!logs.length?<div className="empty-state"><span><List size={38} strokeWidth={1.4}/></span><h3>첫 움직임을 기다리고 있어요</h3><p>테스트에서 명령을 실행하면 이곳에 남아요.<br/>손 인식과 직접 조작은 따로 구분해요.</p><WebButton className="button primary" onClick={()=>openNav('lab')}>테스트 시작하러 가기 <ArrowRight size={16}/></WebButton></div>:<div className="log-table-wrap"><table><thead><tr><th>실행 시간</th><th>명령</th><th>결과</th><th>입력 방식</th></tr></thead><tbody>{logs.map((l,i)=><tr key={i}><td>{new Date(l.time).toLocaleTimeString('ko-KR')}</td><td><b>{l.action}</b></td><td>{l.result}</td><td><span className={`source-tag ${l.source==='손 인식'?'hand-source':''}`}>{l.source}</span></td></tr>)}</tbody></table></div>}<div className="log-footnote"><ShieldCheck size={15}/> 카메라 영상은 저장하지 않아요. 기록은 이번 탭에 최대 200개까지 남고, 새로고침하면 사라져요.</div></section>}
+      <footer className="site-footer"><span className="footer-brand">까딱 <b>KKADDAK</b></span><span>카메라 영상은 내 기기에서 처리</span></footer>
     </main>
-    {warning&&nav!=='settings'&&<div className="toast" role="alert">{warning}<button onClick={()=>setWarning('')} aria-label="경고 닫기"><X size={16}/></button></div>}
-    {help&&<div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setHelp(false);}}><section className="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title"><button className="icon-button modal-close" onClick={()=>setHelp(false)} aria-label="도움말 닫기"><X size={21}/></button><span className="modal-tag">LET'S GET STARTED</span><h2 id="help-title">처음이라면,<br/>이렇게 시작해요.</h2><div className="help-steps"><div><span>1</span><p><b>연결하고</b>카메라 연결을 누르고 권한을 허용해요.</p></div><div><span>2</span><p><b>손을 보여주고</b>왼손·오른손을 고른 뒤 손 전체를 보여줘요.</p></div><div><span>3</span><p><b>시작하고</b>{isPairedControl(controls.start)?'양손으로':'선택한 손으로'} ‘{controlGestureName(controls.start)}’ 자세를 {startHold} 유지해요.</p></div><div><span>4</span><p><b>가볍게 까딱</b>클릭·드래그·방향 스크롤·양손 행동을 시험해요.</p></div></div><div className="help-hint"><span>Esc</span> 언제든 제어를 중지할 수 있어요.</div><button className="button primary" onClick={()=>{setHelp(false);openNav('guide');}}>제스처를 먼저 볼게요 <ArrowRight size={17}/></button><button className="modal-skip" onClick={()=>setHelp(false)}>바로 시작할게요</button></section></div>}
+    {warning&&nav!=='settings'&&<div className="toast" role="alert">{warning}<WebButton onClick={()=>setWarning('')} aria-label="경고 닫기"><X size={16}/></WebButton></div>}
+    {help&&<div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setHelp(false);}}><section className="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title"><WebButton className="icon-button modal-close" onClick={()=>setHelp(false)} aria-label="도움말 닫기"><X size={21}/></WebButton><span className="modal-tag">LET'S GET STARTED</span><h2 id="help-title">처음이라면,<br/>이렇게 시작해요.</h2><div className="help-steps"><div><span>1</span><p><b>연결하고</b>카메라 연결을 누르고 권한을 허용해요.</p></div><div><span>2</span><p><b>손을 보여주고</b>왼손·오른손을 고른 뒤 손 전체를 보여줘요.</p></div><div><span>3</span><p><b>시작하고</b>{isPairedControl(controls.start)?'양손으로':'선택한 손으로'} ‘{controlGestureName(controls.start)}’ 자세를 {startHold} 유지해요.</p></div><div><span>4</span><p><b>가볍게 까딱</b>클릭·드래그·방향 스크롤·양손 행동을 시험해요.</p></div></div><div className="help-hint"><span>Esc</span> 언제든 제어를 중지할 수 있어요.</div><WebButton className="button primary" onClick={()=>{setHelp(false);openNav('guide');}}>제스처를 먼저 볼게요 <ArrowRight size={17}/></WebButton><WebButton className="modal-skip" onClick={()=>setHelp(false)}>바로 시작할게요</WebButton></section></div>}
   </div>;
 }

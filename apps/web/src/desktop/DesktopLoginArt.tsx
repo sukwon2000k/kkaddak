@@ -30,7 +30,7 @@ export function DesktopLoginArt() {
   return (
     <div className="desktop-login-art">
       <HandLandmarks />
-      <div><h2>손가락 까딱,<br />Windows가 움직여요.</h2>
+      <div><h2>손가락 까딱,<br />화면이 움직여요.</h2>
         <p>웹캠으로 커서, 클릭, 드래그를 조작하세요.</p></div>
     </div>
   );

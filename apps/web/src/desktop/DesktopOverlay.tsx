@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { DirectionalMenu } from '../DirectionalMenu';
 import { SkillPlayer, type SkillPlayerHandle } from '../SkillPlayer';
 import type { DesktopFeedback } from '../desktopBridge';
-import './overlay.css';
 
 type Frame = DesktopFeedback & {
   x: number;

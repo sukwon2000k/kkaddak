@@ -25,6 +25,7 @@ export type MediaResult = 'complete' | 'error' | 'cancelled';
 declare global {
   interface Window {
     kkaddakDesktop?: {
+      platform?: string;
       google(challenge: string): Promise<boolean>;
       arm(mode: 'guest' | 'account'): Promise<boolean>;
       stop(): void;
